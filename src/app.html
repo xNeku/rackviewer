@@ -26,6 +26,9 @@ label{display:block;margin:10px 0 2px;color:var(--m)}aside input,aside select,as
 .li{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--l);border-radius:0;padding:7px 4px}.li.on{background:var(--tint);color:var(--t)}
 .sw{display:inline-block;width:10px;height:10px;margin-right:8px}
 @media(max-width:850px){main{flex-direction:column}nav{width:auto;display:flex;flex:none;padding:0;border:0;border-bottom:1px solid var(--l)}nav h3{display:none}nav button{width:auto;white-space:nowrap;border-left:0;border-bottom:3px solid transparent}nav button.on{border-bottom-color:var(--a)}aside{width:auto;height:38vh;border-left:0;border-top:1px solid var(--l)}}
+body.folded nav{display:none}
+#legend{display:flex;flex-wrap:wrap;gap:4px;padding:6px 14px;background:var(--p);border-top:1px solid var(--l)}
+#legend button{border-color:transparent}#legend button.on{background:var(--tint);color:var(--t);border-color:var(--a)}
 svg{display:block;margin:auto;user-select:none}
 body.editing svg{touch-action:none}body.editing .device{cursor:grab}
 .frame{fill:var(--frame);stroke:var(--edge);stroke-width:6}.line{stroke:var(--line);stroke-width:3}.num{fill:var(--m);font-size:38px}.rail{fill:var(--rail)}
@@ -41,15 +44,17 @@ body.editing svg{touch-action:none}body.editing .device{cursor:grab}
 #tip{position:fixed;display:none;pointer-events:none;background:var(--p);border:1px solid var(--edge);box-shadow:0 4px 12px #0004;padding:8px 10px;max-width:280px;z-index:9;font-size:13px}
 </style></head><body>
 <header>
+ <button id="fold" title="Mostrar u ocultar la lista" aria-label="Lista de armarios" aria-expanded="true">☰</button>
  <h1>Armarios de red</h1><span class="sp"></span>
  <input id="q" type="search" placeholder="Buscar equipo, puerto, IP" aria-label="Buscar">
  <select id="theme" aria-label="Estilo"><option value="grafito">Grafito</option><option value="acero">Acero</option><option value="negro">Negro</option><option value="blanco">Blanco</option></select>
  <button id="zo" aria-label="Alejar">−</button><button id="zi" aria-label="Acercar">+</button>
  <button id="undo" title="Deshacer (Ctrl+Z)" aria-label="Deshacer">↶</button><button id="redo" title="Rehacer (Ctrl+Y)" aria-label="Rehacer">↷</button>
- <button id="edit">Editar</button><button id="open">Abrir</button><button id="save">Guardar</button>
+ <button id="new">Nuevo</button><button id="edit">Editar</button><button id="open">Abrir</button><button id="save">Guardar</button>
  <input type="file" id="file" accept=".json" hidden>
 </header>
 <main><nav aria-label="Armarios"><h3>Armarios</h3><div id="tabs" style="display:contents"></div></nav><div id="stage"></div><aside id="side" aria-live="polite"></aside></main>
+<div id="legend" role="group" aria-label="Filtrar por VLAN"></div>
 <div id="tip" role="tooltip"></div>
 <script>
 const IMG=/*IMG*/{};
@@ -262,25 +267,28 @@ function side(){const s=$('#side');
     touch();render();alert(ok+' puertos reconocidos')}}
  }else{const c=data.cabs.find(c=>c.id==cab);
   s.innerHTML=editing?`<h2>${esc(c.name)}</h2><p class="m">Arrastra un equipo para moverlo. Si lo sueltas sobre otro igual, se intercambian.</p><label for="add">Añadir equipo</label><select id="add"><option value="">Elige modelo…</option>${Object.entries(CAT).map(([k,t])=>`<option value="${k}">${t.m}</option>`).join('')}</select>
-    <div class="row"><span class="m">${c.u} filas</span><button id="rm">−</button><button id="rp">+</button></div><div class="row"><button id="nc">Nuevo armario</button></div>`:'';
+    <div class="row"><span class="m">${c.u} filas</span><button id="rm">−</button><button id="rp">+</button></div>`:'';
   if(editing){$('#add').onchange=e=>{const type=e.target.value;if(!type)return;const h=defH(type),d={id:'d'+Date.now(),type,name:'NUEVO',ip:'',notes:'',ports:{},h,w:widthFor(type,h),u:0,x:0};
      c.devs.push(d);place(c,d);dev=d.id;touch();render()};
-   $('#rp').onclick=()=>{c.u++;touch();render()};$('#rm').onclick=()=>{if(c.u>1&&c.devs.every(d=>d.u+d.h-1<c.u)){c.u--;touch();render()}else alert('Primero libera la fila de arriba')};
-   $('#nc').onclick=()=>{const name=prompt('Nombre del armario');if(!name)return;const id='c'+Date.now();data.cabs.push({id,name,u:12,devs:[]});cab=id;touch();render()}}}
+   $('#rp').onclick=()=>{c.u++;touch();render()};$('#rm').onclick=()=>{if(c.u>1&&c.devs.every(d=>d.u+d.h-1<c.u)){c.u--;touch();render()}else alert('Primero libera la fila de arriba')};}}
  if(sel||dev){const b=document.createElement('button');b.className='li';b.textContent='← Volver al armario';b.onclick=()=>{sel=dev=null;picking=false;render()};s.appendChild(b)}
  s.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>goto(...b.dataset.go.split('|')));
  if(!sel&&!dev){
-  if(!editing)s.innerHTML=`<h2>${esc(data.cabs.find(c=>c.id==cab).name)}</h2><p class="m">Pasa el ratón por un puerto para ver qué hay. Haz clic para fijarlo.</p>`;
-  s.insertAdjacentHTML('beforeend','<h3>Filtrar por VLAN</h3>'+Object.entries(VLAN).map(([k,[n,col]])=>`<button class="li ${vf==k?'on':''}" data-v="${k}"><span class="sw" style="background:${col}"></span>${n}</button>`).join(''));
-  s.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{vf=vf==b.dataset.v?null:b.dataset.v;render()})}}
+  if(!editing)s.innerHTML=`<h2>${esc(data.cabs.find(c=>c.id==cab).name)}</h2><p class="m">Pasa el ratón por un puerto para ver qué hay. Haz clic para fijarlo.</p>`;}}
+function legend(){const L=$('#legend');L.innerHTML=Object.entries(VLAN).map(([k,[n,col]])=>`<button class="${vf==k?'on':''}" aria-pressed="${vf==k}" data-v="${k}"><span class="sw" style="background:${col}"></span>${n}</button>`).join('');
+ L.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{vf=vf==b.dataset.v?null:b.dataset.v;render()})}
 function tabs(){$('#tabs').replaceChildren(...data.cabs.map(c=>{const b=document.createElement('button');b.textContent=c.name;b.className=c.id==cab?'on':'';b.onclick=()=>{cab=c.id;sel=dev=null;picking=false;render()};return b}))}
-function render(){tabs();draw();side()}
+function render(){tabs();draw();side();legend()}
 $('#q').oninput=e=>{const q=e.target.value.trim().toLowerCase();hits=[];if(!q){render();return}
  const res=[];all().forEach(({d,c})=>{if((d.name+' '+d.ip+' '+CAT[d.type].m).toLowerCase().includes(q))res.push([d.id,'',d.name,c.name]);
   CAT[d.type].ports.forEach(p=>{const i=d.ports[p.n];if(i&&(p.n+' '+i.desc+' '+vl(i.vlan)[0]+' '+i.vlan).toLowerCase().includes(q)){hits.push([d.id,p.n]);res.push([d.id,p.n,d.name+' · '+p.n,i.desc])}})});
  sel=dev=null;draw();$('#side').innerHTML=`<h2>${res.length} resultados</h2>`+res.map(r=>`<button class="li" data-go="${r[0]}|${r[1]}">${esc(r[2])}<br><span class="m">${esc(r[3])}</span></button>`).join('');
  $('#side').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{hits=[];goto(...b.dataset.go.split('|'))})};
 $('#zi').onclick=()=>{zoom=Math.min(3,zoom*1.25);draw()};$('#zo').onclick=()=>{zoom=Math.max(.5,zoom/1.25);draw()};
+$('#new').onclick=()=>{const name=prompt('Nombre del armario nuevo')?.trim();if(!name)return;const id='c'+Date.now();
+ data.cabs.push({id,name,u:12,devs:[]});cab=id;sel=dev=null;hits=[];$('#q').value='';touch();if(editing)render();else $('#edit').click()};
+const fold=v=>{document.body.classList.toggle('folded',v);$('#fold').setAttribute('aria-expanded',!v);try{localStorage.folded=v?'1':''}catch{}};
+$('#fold').onclick=()=>fold(!document.body.classList.contains('folded'));try{fold(!!localStorage.folded)}catch{}
 $('#edit').onclick=e=>{editing=!editing;picking=false;e.target.classList.toggle('on',editing);e.target.textContent=editing?'Terminar':'Editar';document.body.classList.toggle('editing',editing);render()};
 const setTheme=v=>{document.body.dataset.theme=v;$('#theme').value=v;try{localStorage.theme=v}catch{}};$('#theme').onchange=e=>setTheme(e.target.value);
 let th='grafito';try{th=localStorage.theme||th}catch{}setTheme(th);
