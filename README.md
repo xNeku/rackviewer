@@ -17,3 +17,9 @@ Regenerar tras tocar `src/` o `img/`: `python3 src/build.py`
 Imágenes y nombres de puertos: netbox-community/devicetype-library (CC0). Logos y diseño de equipos son de Cisco.
 
 No subir aquí datos reales de la red.
+
+## Componentes
+
+Con foto (NetBox): C9500, C9300-24/48, C9200-24P, 2960-X 24TS-L, ISR4331, C9800-40, IE-3300, IE-4000, APC ATS AP4421A.
+Simulados (puertos dibujados): C9300 NM-4G / NM-8X, FPR-1120, C9800-L-C, Stratix 5410, AT-MCF3000/8LC, IE-3200, IE-3000-8TC, AT-MC101XL, AT-MC1008/SP.
+Pendiente: switch Tenable.ot (falta el modelo).

@@ -65,7 +65,7 @@ body.editing svg{touch-action:none}body.editing .device{cursor:grab}
 .frame{fill:var(--frame);stroke:var(--edge);stroke-width:6}.line{stroke:var(--line);stroke-width:3}.num{fill:var(--m);font-size:38px}.rail{fill:var(--rail)}
 .plate{fill:var(--plate);stroke:var(--edge);stroke-width:3}.hole{fill:var(--port)}
 .slot{fill:none;stroke:var(--a);stroke-width:4;stroke-dasharray:14 14;opacity:.3}
-.name{fill:var(--t);font-size:30px}.ptxt{fill:var(--t);font-size:32px}.plbl{fill:var(--t);font-size:26px}
+.name{fill:var(--t);font-size:30px}.ptxt{fill:var(--t);font-size:32px}.plbl{fill:var(--t);font-size:26px}.din{font-size:19px}
 .port{fill:transparent;stroke:transparent;stroke-width:5;cursor:pointer}.port:hover,.port:focus{stroke:var(--a);outline:none}
 .port.sel{stroke:var(--a);stroke-width:9;fill:#ffffff22}.port.peer{stroke:#f76707;stroke-width:9;fill:#f7670733}.port.hit{stroke:#e64980;stroke-width:9;fill:#e6498040}
 .dot{pointer-events:none;stroke:#fff;stroke-width:3}
@@ -129,6 +129,41 @@ const CAT={
  cajafo:{m:'Caja de fibra DIN',w:420,h:520,fib:1,ports:[0,1,2,3].map(i=>({n:(2*i+1)+'-'+(2*i+2),x:80+(i%2)*170,y:70+(i>>1)*220,w:90,h:170}))},
  swanx:{m:'Switch (modelo por confirmar)',w:1800,h:172,img:'c9300-24',ports:g9300(24).map((p,i)=>({...p,n:'Gi1/'+(i+1)}))}
 };
+/* con foto de NetBox */
+const pairs=(prefix,xs,y1,y2,w,h)=>xs.flatMap((x,i)=>[{n:prefix+(2*i+1),x,y:y1,w,h},{n:prefix+(2*i+2),x,y:y2,w,h}]);
+Object.assign(CAT,{
+ c9200:{m:'Catalyst 9200-24P',w:1800,h:166,img:'c9200',ports:pairs('Gi1/0/',[772,823,875,927,979,1030,1105,1156,1208,1260,1311,1362],45,95,46,36)},
+ c2960x:{m:'Catalyst 2960-X 24TS-L',w:1800,h:164,img:'c2960x',ports:pairs('Gi1/0/',[850,903,955,1007,1060,1112,1193,1245,1297,1350,1402,1454],46,98,48,35).concat([[25,1558,45],[26,1558,99],[27,1655,45],[28,1655,99]].map(([n,x,y])=>({n:'Gi1/0/'+n,x,y,w:52,h:38})))},
+ ats:{m:'APC Rack ATS AP4421A',w:1800,h:178,img:'ats',ports:[{n:'Network 10/100',x:1628,y:12,w:70,h:68}]}
+});
+/* simulados: sin foto, puertos dibujados. l = etiqueta corta */
+const simRow=list=>{const step=Math.min(96,1680/list.length);return list.map(([n,l],i)=>({n,l,x:60+i*step,y:62,w:step-8,h:50}))};
+const seq=(prefix,from,to,tag='')=>Array.from({length:to-from+1},(_,i)=>[prefix+(from+i),tag+(from+i)]);
+const cols=(list,x0,y0,w,h,n=2)=>list.map((name,i)=>({n:name,x:x0+(i%n)*(w+20),y:y0+Math.floor(i/n)*(h+20),w,h}));
+const names=(p,a,b)=>seq(p,a,b).map(x=>x[0]);
+const sim=(m,tag,w,h,ports)=>({m:m+' (simulado)',tag,w,h,ports,sim:1});
+Object.assign(CAT,{
+ c9300nm4g:sim('Catalyst 9300-24 con NM-4G','C9300 + NM-4G',1800,170,simRow(seq('Gi1/0/',1,24).concat(seq('Gi1/1/',1,4,'U')))),
+ c9300nm8x:sim('Catalyst 9300-24 con NM-8X','C9300 + NM-8X',1800,170,simRow(seq('Gi1/0/',1,24).concat(seq('Te1/1/',1,8,'U')))),
+ fpr1000:sim('Firepower 1000 (FPR-1120)','FPR-1120',1800,170,simRow(seq('Eth1/',1,12).concat([['Mgmt1/1','MGMT']]))),
+ c9800lc:sim('Catalyst 9800-L-C (WLC)','C9800-L-C',1800,170,simRow(seq('Tw0/0/',0,3,'Tw').concat(seq('Te0/1/',0,1,'Te'),[['SP','SP'],['RP','RP']]))),
+ stratix5410:sim('Allen-Bradley Stratix 5410','Stratix 5410',1800,170,simRow(seq('Gi1/',1,28))),
+ mcf3000:sim('Allied Telesis AT-MCF3000/8LC en chasis','AT-MCF3000/8LC',1800,170,simRow(seq('TP',1,8,'T').concat(seq('LC',1,8,'F')))),
+ ie3200:sim('Cisco IE-3200-8P2S','IE-3200',500,720,cols(names('Gi1/',1,10),150,110,90,88)),
+ ie3000:sim('Cisco IE-3000-8TC','IE-3000',500,720,cols(names('Fa1/',1,8).concat(names('Gi1/',1,2)),150,110,90,88)),
+ mc101xl:sim('Allied Telesyn AT-MC101XL (TX/FX ST)','MC101XL',420,520,cols(['100TX','100FX ST'],110,200,90,120)),
+ mc1008sp:sim('Allied Telesis AT-MC1008/SP (1000T/SFP)','MC1008/SP',420,520,cols(['1000T','SFP'],110,200,90,120))
+});
+/* lo que hay en planta pero aún no se puede dibujar */
+const PENDING=['Switch de Tenable.ot (falta el modelo)'];
+const GROUPS=[['Switches de rack',['c9500','c9300-48','c9300-24','c9300nm4g','c9300nm8x','c9200','c2960x','stratix5410','swanx']],
+ ['Switches industriales (carril DIN)',['ie3000','ie3200','ie3300','ie4000']],
+ ['Router, firewall y WiFi',['isr4331','fpr1000','c9800','c9800lc']],
+ ['Conversores de medio',['mcf3000','mc101xl','mc1008sp']],
+ ['Fibra y parcheo',['fo8','fo12','fo24','fo48','cajafo','patch']],
+ ['Alimentación',['ats','sai','regleta','fuente']]];
+const options=()=>GROUPS.map(([g,ks])=>`<optgroup label="${g}">${ks.map(k=>`<option value="${k}">${CAT[k].m}</option>`).join('')}</optgroup>`).join('')+
+ `<optgroup label="Pendientes">${PENDING.map(n=>`<option disabled>${n}</option>`).join('')}</optgroup>`;
 /* datos de ejemplo, todo inventado */
 function demo(){
  const d=(id,type,name,o={})=>({id,type,name,ip:'',notes:'',ports:{},...o});
@@ -253,10 +288,10 @@ function connector(g,x,y,f){const a={class:'jack',stroke:MODE[f.mode][1]};
  else{const w=f.conn=='SC'?38:24,h=f.conn=='SC'?36:32;el('rect',{...a,x:x-w/2,y:y-h/2,width:w,height:h,rx:2},g);el('circle',{cx:x,cy:y,r:5,fill:MODE[f.mode][1]},g)}}
 function faceplate(g,d,t){
  el('rect',{width:t.w,height:t.h,rx:6,class:'plate'},g);
- el('text',{x:24,y:t.ports.length?34:t.h/2+12,class:'ptxt'},g).textContent=t.w>1000?d.name+(t.fib?'  ·  '+(d.fmode||'SM')+' '+(d.conn||'LC'):''):(d.type=='fuente'?'24 V':d.fmode||'SM');
+ el('text',{x:24,y:t.ports.length?34:t.h/2+12,class:'ptxt'},g).textContent=t.w>1000?d.name+(t.fib?'  ·  '+(d.fmode||'SM')+' '+(d.conn||'LC'):t.sim?'  ·  '+t.tag+' (simulado)':''):(t.tag||(d.type=='fuente'?'24 V':d.fmode||'SM'));
  t.ports.forEach(q=>{el('rect',{x:q.x,y:q.y,width:q.w,height:q.h,rx:5,class:'hole'},g);
   const f=fiber(d,q.n);if(f)[.24,.76].forEach(k=>connector(g,q.x+q.w/2,q.y+q.h*k,f));
-  if(t.w>1000)el('text',{x:q.x+q.w/2,y:q.y+q.h+34,class:'plbl','text-anchor':'middle'},g).textContent=q.n})}
+  if(t.w>1000||t.sim)el('text',{x:q.x+q.w/2,y:q.y+q.h+(t.w>1000?34:19),class:'plbl'+(t.w>1000?'':' din'),'text-anchor':'middle'},g).textContent=q.l||q.n})}
 
 function draw(){
  const c=data.cabs.find(c=>c.id==cab),st=$('#stage');
@@ -370,7 +405,7 @@ function side(){const s=$('#side');
      if(!m||!t.ports.some(q=>q.n==m[1]))continue;if(m[3]=='connected'||m[2])d.ports[m[1]]={vlan:isNaN(m[4])?m[4]:+m[4],desc:m[2]};ok++}
     touch();render();note(ok+' puertos reconocidos')}}
  }else{const c=data.cabs.find(c=>c.id==cab);
-  s.innerHTML=editing?`<h2>${esc(c.name)}</h2><p class="m">Arrastra un equipo para moverlo. Si lo sueltas sobre otro igual, se intercambian.</p><label for="add">Añadir equipo</label><select id="add"><option value="">Elige modelo…</option>${Object.entries(CAT).map(([k,t])=>`<option value="${k}">${t.m}</option>`).join('')}</select>
+  s.innerHTML=editing?`<h2>${esc(c.name)}</h2><p class="m">Arrastra un equipo para moverlo. Si lo sueltas sobre otro igual, se intercambian.</p><label for="add">Añadir equipo</label><select id="add"><option value="">Elige modelo…</option>${options()}</select>
     <div class="row"><span class="m">${c.u} filas</span><button id="rm">−</button><button id="rp">+</button></div>`:'';
   if(editing){$('#add').onchange=e=>{const type=e.target.value;if(!type)return;const h=defH(type),d={id:'d'+Date.now(),type,name:'NUEVO',ip:'',notes:'',ports:{},h,w:widthFor(type,h),u:0,x:0};
      c.devs.push(d);place(c,d);dev=d.id;touch();render()};
