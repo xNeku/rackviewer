@@ -14,10 +14,23 @@ button{cursor:pointer}button:hover{background:var(--tint)}button:disabled{opacit
 .sp{flex:1}#q{min-width:220px}
 main{flex:1;display:flex;min-height:0}#stage{flex:1;overflow:auto;padding:20px}
 nav,aside{background:var(--p);overflow:auto}
-nav{width:210px;border-right:1px solid var(--l);padding:10px 0}
-nav h3{margin:0 14px 6px}
-nav button{display:block;width:100%;text-align:left;border:0;border-left:3px solid transparent;border-radius:0;padding:7px 14px}
-nav button.on{background:var(--tint);color:var(--t);border-left-color:var(--a);font-weight:600}
+nav{width:230px;border-right:1px solid var(--l);padding:6px 0;flex:none}
+.navh{display:flex;align-items:center;justify-content:space-between;padding:0 8px 4px 14px}.navh h3{margin:0}
+.navh button{min-width:32px;padding:2px}
+.it{display:flex;align-items:center;border-left:3px solid transparent;padding-right:4px}
+.it.on{background:var(--tint);border-left-color:var(--a);font-weight:600}
+.it.sub{padding-left:18px}.it.over,.navh.over{outline:2px dashed var(--a);outline-offset:-2px}
+nav .it button{border:0;background:transparent;border-radius:0;text-align:left;padding:7px 4px;min-width:28px}
+nav .it button:hover{color:var(--a)}
+nav .it .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav .it .dotb{padding:7px 4px 7px 10px}
+.pt{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;border:1px solid var(--edge)}
+.folder .nm{font-weight:600}
+#logo{border-style:dashed;color:var(--m)}#logo.has{border:0;background:#fff;padding:3px 8px;height:34px}#logo img{display:block;height:28px;max-width:140px;object-fit:contain}
+#menu{position:fixed;z-index:10;background:var(--p);border:1px solid var(--edge);box-shadow:0 6px 18px #0006;padding:8px;width:220px}
+#menu[hidden]{display:none}#menu .li{border:0}#menu select{width:100%}#menu label{margin:8px 0 2px}
+.colors{display:flex;flex-wrap:wrap;gap:4px}.colors button{width:32px;padding:0}.colors button[aria-pressed=true]{border-color:var(--a);border-width:2px}
+.colors .pt{width:14px;height:14px}
 aside{width:330px;border-left:1px solid var(--l);padding:16px}
 h2{margin:0;font-size:17px;font-weight:600}h3{font-size:12px;font-weight:600;color:var(--m);margin:18px 0 4px}.m{color:var(--m)}
 dl{display:grid;grid-template-columns:96px 1fr;margin:12px 0 0}dt,dd{margin:0;padding:6px 0;border-bottom:1px solid var(--l)}dt{color:var(--m)}
@@ -25,7 +38,7 @@ label{display:block;margin:10px 0 2px;color:var(--m)}aside input,aside select,as
 .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}
 .li{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--l);border-radius:0;padding:7px 4px}.li.on{background:var(--tint);color:var(--t)}
 .sw{display:inline-block;width:10px;height:10px;margin-right:8px}
-@media(max-width:850px){main{flex-direction:column}nav{width:auto;display:flex;flex:none;padding:0;border:0;border-bottom:1px solid var(--l)}nav h3{display:none}nav button{width:auto;white-space:nowrap;border-left:0;border-bottom:3px solid transparent}nav button.on{border-bottom-color:var(--a)}aside{width:auto;height:38vh;border-left:0;border-top:1px solid var(--l)}}
+@media(max-width:850px){main{flex-direction:column}nav{width:auto;max-height:28vh;border-right:0;border-bottom:1px solid var(--l)}aside{width:auto;height:34vh;border-left:0;border-top:1px solid var(--l)}}
 body.folded nav{display:none}
 #legend{display:flex;flex-wrap:wrap;gap:4px;padding:6px 14px;background:var(--p);border-top:1px solid var(--l)}
 #legend button{border-color:transparent}#legend button.on{background:var(--tint);color:var(--t);border-color:var(--a)}
@@ -45,6 +58,7 @@ body.editing svg{touch-action:none}body.editing .device{cursor:grab}
 </style></head><body>
 <header>
  <button id="fold" title="Mostrar u ocultar la lista" aria-label="Lista de armarios" aria-expanded="true">☰</button>
+ <button id="logo" title="Poner logotipo" aria-label="Poner logotipo">Logo +</button><input type="file" id="logof" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
  <h1>Armarios de red</h1><span class="sp"></span>
  <input id="q" type="search" placeholder="Buscar equipo, puerto, IP" aria-label="Buscar">
  <select id="theme" aria-label="Estilo"><option value="grafito">Grafito</option><option value="acero">Acero</option><option value="negro">Negro</option><option value="blanco">Blanco</option></select>
@@ -53,8 +67,9 @@ body.editing svg{touch-action:none}body.editing .device{cursor:grab}
  <button id="new">Nuevo</button><button id="edit">Editar</button><button id="open">Abrir</button><button id="save">Guardar</button>
  <input type="file" id="file" accept=".json" hidden>
 </header>
-<main><nav aria-label="Armarios"><h3>Armarios</h3><div id="tabs" style="display:contents"></div></nav><div id="stage"></div><aside id="side" aria-live="polite"></aside></main>
+<main><nav aria-label="Armarios"><div class="navh" id="root"><h3>Armarios</h3><button id="nf" title="Nueva carpeta" aria-label="Nueva carpeta">+</button></div><div id="tabs"></div></nav><div id="stage"></div><aside id="side" aria-live="polite"></aside></main>
 <div id="legend" role="group" aria-label="Filtrar por VLAN"></div>
+<div id="menu" hidden></div>
 <div id="tip" role="tooltip"></div>
 <script>
 const IMG=/*IMG*/{};
@@ -114,6 +129,8 @@ function demo(){
  set('ie2','Gi1/5',30,'Báscula');set('ie2','Gi1/6',30,'PC de control');
  data.cabs.unshift(anexo(d));
  anexoLinks(data,L,set);
+ data.folders=[{id:'fc',name:'CPD',color:5},{id:'fp',name:'Planta',color:2}];
+ Object.assign(data.cabs.find(c=>c.id=='cpd'),{folder:'fc',color:5});Object.assign(data.cabs.find(c=>c.id=='nave'),{folder:'fp',color:2});
  return data}
 /* armario calcado de un croquis, con nombres inventados */
 function anexo(d){return{id:'anx',name:'Armario anexo (ejemplo)',u:8,devs:[
@@ -139,7 +156,7 @@ const defH=t=>full(t)?Math.round(CAT[t].h/170)||1:2;
 const overlap=(a,b,u,x)=>x<b.x+b.w&&x+a.w>b.x&&u<b.u+b.h&&u+a.h>b.u;
 const fits=(c,d,u,x)=>u>=1&&u+d.h-1<=c.u&&x>=0&&x+d.w<=COLS&&c.devs.every(o=>o==d||!o.u||!overlap(d,o,u,x));
 function place(c,d){for(;;){for(let u=c.u-d.h+1;u>=1;u--)for(let x=0;x+d.w<=COLS;x++)if(fits(c,d,u,x)){d.u=u;d.x=x;return}c.u++}}
-function normalize(j){j.cabs.forEach(c=>{c.u=c.u||12;
+function normalize(j){j.folders=Array.isArray(j.folders)?j.folders:[];j.cabs.forEach(c=>{c.u=c.u||12;
  c.devs.forEach(d=>{d.h=d.h||defH(d.type);d.w=d.w||widthFor(d.type,d.h);if(d.x==null)d.x=full(d.type)?0:null});
  c.devs.filter(d=>d.x==null||!d.u).forEach(d=>{d.u=0;place(c,d)})});return j}
 
@@ -152,6 +169,7 @@ const linkOf=(id,p)=>{const l=data.links.find(l=>l[0]==id&&l[1]==p||l[2]==id&&l[
 const vl=v=>VLAN[v]||[v?'VLAN '+v:'Sin VLAN','#aaa'];
 const el=(t,a,parent)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);parent?.appendChild(e);return e};
 const used=d=>CAT[d.type].ports.filter(p=>d.ports[p.n]||linkOf(d.id,p.n)).length;
+try{if(localStorage.logo)data.logo=localStorage.logo}catch{}
 let past=[],future=[],last=JSON.stringify(data);
 const buttons=()=>{$('#undo').disabled=!past.length;$('#redo').disabled=!future.length};
 const touch=()=>{const now=JSON.stringify(data);if(now==last)return;past.push(last);if(past.length>100)past.shift();last=now;future=[];dirty=true;buttons()};
@@ -277,16 +295,66 @@ function side(){const s=$('#side');
   if(!editing)s.innerHTML=`<h2>${esc(data.cabs.find(c=>c.id==cab).name)}</h2><p class="m">Pasa el ratón por un puerto para ver qué hay. Haz clic para fijarlo.</p>`;}}
 function legend(){const L=$('#legend');L.innerHTML=Object.entries(VLAN).map(([k,[n,col]])=>`<button class="${vf==k?'on':''}" aria-pressed="${vf==k}" data-v="${k}"><span class="sw" style="background:${col}"></span>${n}</button>`).join('');
  L.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{vf=vf==b.dataset.v?null:b.dataset.v;render()})}
-function tabs(){$('#tabs').replaceChildren(...data.cabs.map(c=>{const b=document.createElement('button');b.textContent=c.name;b.className=c.id==cab?'on':'';b.onclick=()=>{cab=c.id;sel=dev=null;picking=false;render()};return b}))}
-function render(){tabs();draw();side();legend()}
+/* lista lateral: carpetas, puntos de color y menú de cada elemento */
+const COL=[['Gris','#8b929c'],['Rojo','#e03131'],['Naranja','#f76707'],['Amarillo','#f2b705'],['Verde','#2f9e44'],['Azul','#1c7ed6'],['Violeta','#7048e8'],['Rosa','#d6336c']];
+const closed=new Set();
+const folderOf=c=>data.folders.find(f=>f.id==c.folder);
+function row(o,isFolder,sub){const d=document.createElement('div'),col=COL[o.color]||COL[0];
+ d.className='it'+(isFolder?' folder':'')+(sub?' sub':'')+(!isFolder&&o.id==cab?' on':'');
+ d.innerHTML=`<button class="dotb" aria-label="Color de ${esc(o.name)}: ${col[0]}" title="Cambiar color"><span class="pt" style="background:${col[1]}"></span></button><button class="nm">${isFolder?(closed.has(o.id)?'▸ ':'▾ '):''}${esc(o.name)}</button><button class="more" aria-label="Opciones de ${esc(o.name)}" title="Opciones">⋯</button>`;
+ const [dot,nm,more]=d.children;
+ dot.onclick=e=>menu(e,o,isFolder,true);more.onclick=e=>menu(e,o,isFolder);d.oncontextmenu=e=>{e.preventDefault();menu(e,o,isFolder)};
+ if(isFolder){nm.setAttribute('aria-expanded',!closed.has(o.id));nm.onclick=()=>{closed.has(o.id)?closed.delete(o.id):closed.add(o.id);tabs()};drop(d,o.id)}
+ else{nm.onclick=()=>{cab=o.id;sel=dev=null;picking=false;render()};
+  d.draggable=true;d.ondragstart=e=>e.dataTransfer.setData('text/plain',o.id);if(sub)drop(d,o.folder)}
+ return d}
+function drop(d,folder){d.ondragover=e=>{e.preventDefault();d.classList.add('over')};d.ondragleave=()=>d.classList.remove('over');
+ d.ondrop=e=>{e.preventDefault();d.classList.remove('over');moveCab(e.dataTransfer.getData('text/plain'),folder)}}
+function moveCab(id,folder){const c=data.cabs.find(c=>c.id==id);if(!c)return;c.folder=folder||'';closed.delete(folder);touch();render()}
+function tabs(){const out=[];
+ data.folders.forEach(f=>{out.push(row(f,true));if(!closed.has(f.id))data.cabs.filter(c=>c.folder==f.id).forEach(c=>out.push(row(c,false,true)))});
+ data.cabs.filter(c=>!folderOf(c)).forEach(c=>out.push(row(c,false)));
+ $('#tabs').replaceChildren(...out)}
+drop($('#root'),'');
+function newCab(folder){const name=prompt('Nombre del armario nuevo')?.trim();if(!name)return;const id='c'+Date.now();
+ data.cabs.push({id,name,u:12,devs:[],folder:folder||'',color:0});closed.delete(folder);cab=id;sel=dev=null;hits=[];$('#q').value='';touch();
+ if(editing)render();else $('#edit').click()}
+const closeMenu=()=>$('#menu').hidden=true;
+function menu(e,o,isFolder,onlyColor){e.stopPropagation();const m=$('#menu'),at=e.currentTarget.getBoundingClientRect();
+ m.innerHTML=`<div class="colors" role="group" aria-label="Color">${COL.map(([n,h],i)=>`<button data-c="${i}" title="${n}" aria-label="${n}" aria-pressed="${(o.color||0)==i}"><span class="pt" style="background:${h}"></span></button>`).join('')}</div>`+
+  (onlyColor?'':`<button class="li" data-a="ren">Cambiar nombre</button>`+(isFolder?
+   `<button class="li" data-a="new">Nuevo armario aquí</button><button class="li" data-a="del">Borrar carpeta</button>`:
+   `<label for="mv">Carpeta</label><select id="mv"><option value="">Sin carpeta</option>${data.folders.map(f=>`<option value="${esc(f.id)}" ${f.id==o.folder?'selected':''}>${esc(f.name)}</option>`).join('')}</select>`));
+ m.hidden=false;m.style.left=Math.max(4,Math.min(at.left,innerWidth-m.offsetWidth-8))+'px';m.style.top=Math.max(4,Math.min(at.bottom+2,innerHeight-m.offsetHeight-8))+'px';
+ m.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{o.color=+b.dataset.c;closeMenu();touch();tabs()});
+ m.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{closeMenu();const a=b.dataset.a;
+  if(a=='new')return newCab(o.id);
+  if(a=='ren'){const n=prompt('Nombre',o.name)?.trim();if(!n)return;o.name=n}
+  if(a=='del'){if(!confirm('¿Borrar la carpeta '+o.name+'? Sus armarios no se borran.'))return;
+   data.folders=data.folders.filter(f=>f!=o);data.cabs.forEach(c=>{if(c.folder==o.id)c.folder=''})}
+  touch();render()});
+ if($('#mv'))$('#mv').onchange=ev=>{closeMenu();moveCab(o.id,ev.target.value)};
+ m.querySelector('button').focus()}
+addEventListener('pointerdown',e=>{if(!$('#menu').contains(e.target))closeMenu()});
+addEventListener('keydown',e=>{if(e.key=='Escape')closeMenu()});
+$('#nf').onclick=()=>{const name=prompt('Nombre de la carpeta')?.trim();if(!name)return;
+ data.folders.push({id:'f'+Date.now(),name,color:5});touch();tabs()};
+function render(){tabs();draw();side();legend();logo()}
+/* el logotipo lo carga cada uno: va en el .json, no en el programa */
+const isImg=v=>typeof v=='string'&&/^data:image\/(png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+\/=]+$/.test(v);
+function logo(){const b=$('#logo'),v=isImg(data.logo)?data.logo:'';b.classList.toggle('has',!!v);
+ if(v){const i=new Image();i.src=v;i.alt='Logotipo';b.replaceChildren(i)}else b.textContent='Logo +';
+ b.title=v?'Cambiar logotipo':'Poner logotipo';b.setAttribute('aria-label',b.title)}
+$('#logo').onclick=()=>$('#logof').click();
+$('#logof').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>300000)return alert('El logotipo debe pesar menos de 300 KB');
+ const rd=new FileReader();rd.onload=()=>{if(!isImg(rd.result))return alert('Usa una imagen PNG, JPG, WEBP o SVG');data.logo=rd.result;try{localStorage.logo=rd.result}catch{}touch();logo()};rd.readAsDataURL(f)};
 $('#q').oninput=e=>{const q=e.target.value.trim().toLowerCase();hits=[];if(!q){render();return}
  const res=[];all().forEach(({d,c})=>{if((d.name+' '+d.ip+' '+CAT[d.type].m).toLowerCase().includes(q))res.push([d.id,'',d.name,c.name]);
   CAT[d.type].ports.forEach(p=>{const i=d.ports[p.n];if(i&&(p.n+' '+i.desc+' '+vl(i.vlan)[0]+' '+i.vlan).toLowerCase().includes(q)){hits.push([d.id,p.n]);res.push([d.id,p.n,d.name+' · '+p.n,i.desc])}})});
  sel=dev=null;draw();$('#side').innerHTML=`<h2>${res.length} resultados</h2>`+res.map(r=>`<button class="li" data-go="${r[0]}|${r[1]}">${esc(r[2])}<br><span class="m">${esc(r[3])}</span></button>`).join('');
  $('#side').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{hits=[];goto(...b.dataset.go.split('|'))})};
 $('#zi').onclick=()=>{zoom=Math.min(3,zoom*1.25);draw()};$('#zo').onclick=()=>{zoom=Math.max(.5,zoom/1.25);draw()};
-$('#new').onclick=()=>{const name=prompt('Nombre del armario nuevo')?.trim();if(!name)return;const id='c'+Date.now();
- data.cabs.push({id,name,u:12,devs:[]});cab=id;sel=dev=null;hits=[];$('#q').value='';touch();if(editing)render();else $('#edit').click()};
+$('#new').onclick=()=>newCab(folderOf(data.cabs.find(c=>c.id==cab))?.id);
 const fold=v=>{document.body.classList.toggle('folded',v);$('#fold').setAttribute('aria-expanded',!v);try{localStorage.folded=v?'1':''}catch{}};
 $('#fold').onclick=()=>fold(!document.body.classList.contains('folded'));try{fold(!!localStorage.folded)}catch{}
 $('#edit').onclick=e=>{editing=!editing;picking=false;e.target.classList.toggle('on',editing);e.target.textContent=editing?'Terminar':'Editar';document.body.classList.toggle('editing',editing);render()};

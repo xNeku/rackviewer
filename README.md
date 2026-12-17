@@ -3,6 +3,8 @@
 `dist/armarios.html`: un solo archivo, se abre en Edge sin instalar nada. Los datos de ejemplo son inventados.
 
 - Pasar el ratón por un puerto: info y su cable. Clic: fijarlo.
+- Lista: "+" crea carpetas; los armarios se arrastran a ellas (o ⋯ > Carpeta). El punto cambia el color.
+- "Logo +": carga el logotipo desde tu PC; se guarda en el `.json`.
 - ☰ pliega la lista de armarios; "Nuevo" crea un armario; abajo, filtro por VLAN.
 - Editar: cambiar puertos, conectar, añadir equipos, arrastrarlos por la rejilla, cambiar su alto, deshacer con Ctrl+Z, pegar `show interface status`.
 - Guardar / Abrir: un `.json` (puede estar en una carpeta de SharePoint sincronizada).
