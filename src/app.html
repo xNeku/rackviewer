@@ -27,6 +27,15 @@ nav .it .dotb{padding:7px 4px 7px 10px}
 .pt{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;border:1px solid var(--edge)}
 .folder .nm{font-weight:600}
 #logo{border-style:dashed;color:var(--m)}#logo.has{border:0;background:#fff;padding:3px 8px;height:34px}#logo img{display:block;height:28px;max-width:140px;object-fit:contain}
+dialog{background:var(--p);color:var(--t);border:1px solid var(--edge);border-radius:6px;width:min(340px,90vw);padding:16px}
+dialog::backdrop{background:#0008}dialog p{margin:0 0 10px}dialog input{width:100%}dialog .row{justify-content:flex-end}
+/* parpadeo tipo LED de enlace */
+@keyframes led{0%,100%{opacity:1}45%{opacity:1}50%{opacity:.25}60%{opacity:1}72%{opacity:.25}80%{opacity:1}}
+.dot,nav .pt{animation:led 1.6s linear infinite}
+.dot:nth-of-type(3n),nav .it:nth-child(3n) .pt{animation-duration:2.1s;animation-delay:-.7s}
+.dot:nth-of-type(3n+1),nav .it:nth-child(3n+1) .pt{animation-duration:1.3s;animation-delay:-.3s}
+.dot.dim{animation:none}
+@media(prefers-reduced-motion:reduce){.dot,nav .pt{animation:none}}
 #menu{position:fixed;z-index:10;background:var(--p);border:1px solid var(--edge);box-shadow:0 6px 18px #0006;padding:8px;width:220px}
 #menu[hidden]{display:none}#menu .li{border:0}#menu select{width:100%}#menu label{margin:8px 0 2px}
 .colors{display:flex;flex-wrap:wrap;gap:4px}.colors button{width:32px;padding:0}.colors button[aria-pressed=true]{border-color:var(--a);border-width:2px}
@@ -69,6 +78,7 @@ body.editing svg{touch-action:none}body.editing .device{cursor:grab}
 </header>
 <main><nav aria-label="Armarios"><div class="navh" id="root"><h3>Armarios</h3><button id="nf" title="Nueva carpeta" aria-label="Nueva carpeta">+</button></div><div id="tabs"></div></nav><div id="stage"></div><aside id="side" aria-live="polite"></aside></main>
 <div id="legend" role="group" aria-label="Filtrar por VLAN"></div>
+<dialog id="dlg" aria-labelledby="dmsg"><p id="dmsg"></p><input id="din" aria-labelledby="dmsg"><div class="row"><button type="button" id="dok" class="on">Aceptar</button><button type="button" id="dno">Cancelar</button></div></dialog>
 <div id="menu" hidden></div>
 <div id="tip" role="tooltip"></div>
 <script>
@@ -162,6 +172,12 @@ function normalize(j){j.folders=Array.isArray(j.folders)?j.folders:[];j.cabs.for
 
 let data=normalize(demo()),cab=data.cabs[0].id,sel=null,dev=null,zoom=1,editing=false,dirty=false,picking=false,hits=[],vf=null,handle=null;
 const $=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg';
+function ask(msg,{input,value='',cancel=true}={}){const d=$('#dlg'),i=$('#din');if(d.open)return Promise.resolve(null);
+ $('#dmsg').textContent=msg;i.hidden=!input;i.value=value;$('#dno').hidden=!cancel;d.returnValue='';d.showModal();(input?i:$('#dok')).focus();
+ return new Promise(res=>{$('#dok').onclick=()=>d.close('ok');$('#dno').onclick=()=>d.close('');
+  i.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();d.close('ok')}};
+  d.onclose=()=>res(d.returnValue!='ok'?null:input?i.value.trim():true)})}
+const note=msg=>{ask(msg,{cancel:false})};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const all=()=>data.cabs.flatMap(c=>c.devs.map(d=>({d,c})));
 const find=id=>all().find(x=>x.d.id==id);
@@ -273,22 +289,22 @@ function side(){const s=$('#side');
    `<dl><dt>IP</dt><dd>${esc(d.ip||'—')}</dd><dt>Puertos</dt><dd>${t.ports.length?n+' en uso · '+(t.ports.length-n)+' libres':'—'}</dd><dt>Notas</dt><dd>${esc(d.notes||'—')}</dd></dl>`+
    t.ports.filter(q=>d.ports[q.n]).map(q=>`<button class="li" data-go="${d.id}|${q.n}"><span class="sw" style="background:${vl(d.ports[q.n].vlan)[1]}"></span>${q.n} · ${esc(d.ports[q.n].desc)}</button>`).join(''));
   if(editing){[['nm','name'],['ip','ip'],['nt','notes']].forEach(([i,k])=>$('#'+i).onchange=e=>{d[k]=e.target.value;touch();draw()});
-   $('#del').onclick=()=>{if(!confirm('¿Quitar '+d.name+'?'))return;c.devs=c.devs.filter(x=>x!=d);data.links=data.links.filter(l=>l[0]!=d.id&&l[2]!=d.id);dev=null;touch();render()};
+   $('#del').onclick=async()=>{if(!await ask('¿Quitar '+d.name+'?'))return;c.devs=c.devs.filter(x=>x!=d);data.links=data.links.filter(l=>l[0]!=d.id&&l[2]!=d.id);dev=null;touch();render()};
    s.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const[du,dx]=b.dataset.mv.split(',').map(Number);move(c,d,d.u+du,d.x+dx)});
    const size=k=>{const n={...d,h:Math.max(1,d.h+k)};n.w=widthFor(d.type,n.h);
      const free=u=>u>=1&&u+n.h-1<=c.u&&n.x+n.w<=COLS&&c.devs.every(o=>o==d||!overlap(n,o,u,n.x));
-     const u=[d.u,d.u+d.h-n.h].find(free);if(!u)return alert('No cabe: haz hueco al lado o debajo');d.u=u;d.h=n.h;d.w=n.w;touch();render()};
+     const u=[d.u,d.u+d.h-n.h].find(free);if(!u)return note('No cabe: haz hueco al lado o debajo');d.u=u;d.h=n.h;d.w=n.w;touch();render()};
    $('#hm').onclick=()=>size(-1);$('#hp').onclick=()=>size(1);
    $('#imp').onclick=()=>{let ok=0;for(const line of $('#cli').value.split('\n')){
      const m=line.trim().match(/^((?:Gi|Te|Fa|Fo)[\d\/]+)\s+(.*?)\s*(connected|notconnect|disabled|err-disabled)\s+(\d+|trunk|routed)/);
      if(!m||!t.ports.some(q=>q.n==m[1]))continue;if(m[3]=='connected'||m[2])d.ports[m[1]]={vlan:isNaN(m[4])?m[4]:+m[4],desc:m[2]};ok++}
-    touch();render();alert(ok+' puertos reconocidos')}}
+    touch();render();note(ok+' puertos reconocidos')}}
  }else{const c=data.cabs.find(c=>c.id==cab);
   s.innerHTML=editing?`<h2>${esc(c.name)}</h2><p class="m">Arrastra un equipo para moverlo. Si lo sueltas sobre otro igual, se intercambian.</p><label for="add">Añadir equipo</label><select id="add"><option value="">Elige modelo…</option>${Object.entries(CAT).map(([k,t])=>`<option value="${k}">${t.m}</option>`).join('')}</select>
     <div class="row"><span class="m">${c.u} filas</span><button id="rm">−</button><button id="rp">+</button></div>`:'';
   if(editing){$('#add').onchange=e=>{const type=e.target.value;if(!type)return;const h=defH(type),d={id:'d'+Date.now(),type,name:'NUEVO',ip:'',notes:'',ports:{},h,w:widthFor(type,h),u:0,x:0};
      c.devs.push(d);place(c,d);dev=d.id;touch();render()};
-   $('#rp').onclick=()=>{c.u++;touch();render()};$('#rm').onclick=()=>{if(c.u>1&&c.devs.every(d=>d.u+d.h-1<c.u)){c.u--;touch();render()}else alert('Primero libera la fila de arriba')};}}
+   $('#rp').onclick=()=>{c.u++;touch();render()};$('#rm').onclick=()=>{if(c.u>1&&c.devs.every(d=>d.u+d.h-1<c.u)){c.u--;touch();render()}else note('Primero libera la fila de arriba')};}}
  if(sel||dev){const b=document.createElement('button');b.className='li';b.textContent='← Volver al armario';b.onclick=()=>{sel=dev=null;picking=false;render()};s.appendChild(b)}
  s.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>goto(...b.dataset.go.split('|')));
  if(!sel&&!dev){
@@ -316,7 +332,7 @@ function tabs(){const out=[];
  data.cabs.filter(c=>!folderOf(c)).forEach(c=>out.push(row(c,false)));
  $('#tabs').replaceChildren(...out)}
 drop($('#root'),'');
-function newCab(folder){const name=prompt('Nombre del armario nuevo')?.trim();if(!name)return;const id='c'+Date.now();
+async function newCab(folder){const name=await ask('Nombre del armario nuevo',{input:true});if(!name)return;const id='c'+Date.now();
  data.cabs.push({id,name,u:12,devs:[],folder:folder||'',color:0});closed.delete(folder);cab=id;sel=dev=null;hits=[];$('#q').value='';touch();
  if(editing)render();else $('#edit').click()}
 const closeMenu=()=>$('#menu').hidden=true;
@@ -327,17 +343,17 @@ function menu(e,o,isFolder,onlyColor){e.stopPropagation();const m=$('#menu'),at=
    `<label for="mv">Carpeta</label><select id="mv"><option value="">Sin carpeta</option>${data.folders.map(f=>`<option value="${esc(f.id)}" ${f.id==o.folder?'selected':''}>${esc(f.name)}</option>`).join('')}</select>`));
  m.hidden=false;m.style.left=Math.max(4,Math.min(at.left,innerWidth-m.offsetWidth-8))+'px';m.style.top=Math.max(4,Math.min(at.bottom+2,innerHeight-m.offsetHeight-8))+'px';
  m.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{o.color=+b.dataset.c;closeMenu();touch();tabs()});
- m.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{closeMenu();const a=b.dataset.a;
+ m.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{closeMenu();const a=b.dataset.a;
   if(a=='new')return newCab(o.id);
-  if(a=='ren'){const n=prompt('Nombre',o.name)?.trim();if(!n)return;o.name=n}
-  if(a=='del'){if(!confirm('¿Borrar la carpeta '+o.name+'? Sus armarios no se borran.'))return;
+  if(a=='ren'){const n=await ask('Nombre',{input:true,value:o.name});if(!n)return;o.name=n}
+  if(a=='del'){if(!await ask('¿Borrar la carpeta '+o.name+'? Sus armarios no se borran.'))return;
    data.folders=data.folders.filter(f=>f!=o);data.cabs.forEach(c=>{if(c.folder==o.id)c.folder=''})}
   touch();render()});
  if($('#mv'))$('#mv').onchange=ev=>{closeMenu();moveCab(o.id,ev.target.value)};
  m.querySelector('button').focus()}
 addEventListener('pointerdown',e=>{if(!$('#menu').contains(e.target))closeMenu()});
 addEventListener('keydown',e=>{if(e.key=='Escape')closeMenu()});
-$('#nf').onclick=()=>{const name=prompt('Nombre de la carpeta')?.trim();if(!name)return;
+$('#nf').onclick=async()=>{const name=await ask('Nombre de la carpeta',{input:true});if(!name)return;
  data.folders.push({id:'f'+Date.now(),name,color:5});touch();tabs()};
 function render(){tabs();draw();side();legend();logo()}
 /* el logotipo lo carga cada uno: va en el .json, no en el programa */
@@ -346,8 +362,8 @@ function logo(){const b=$('#logo'),v=isImg(data.logo)?data.logo:'';b.classList.t
  if(v){const i=new Image();i.src=v;i.alt='Logotipo';b.replaceChildren(i)}else b.textContent='Logo +';
  b.title=v?'Cambiar logotipo':'Poner logotipo';b.setAttribute('aria-label',b.title)}
 $('#logo').onclick=()=>$('#logof').click();
-$('#logof').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>300000)return alert('El logotipo debe pesar menos de 300 KB');
- const rd=new FileReader();rd.onload=()=>{if(!isImg(rd.result))return alert('Usa una imagen PNG, JPG, WEBP o SVG');data.logo=rd.result;try{localStorage.logo=rd.result}catch{}touch();logo()};rd.readAsDataURL(f)};
+$('#logof').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>300000)return note('El logotipo debe pesar menos de 300 KB');
+ const rd=new FileReader();rd.onload=()=>{if(!isImg(rd.result))return note('Usa una imagen PNG, JPG, WEBP o SVG');data.logo=rd.result;try{localStorage.logo=rd.result}catch{}touch();logo()};rd.readAsDataURL(f)};
 $('#q').oninput=e=>{const q=e.target.value.trim().toLowerCase();hits=[];if(!q){render();return}
  const res=[];all().forEach(({d,c})=>{if((d.name+' '+d.ip+' '+CAT[d.type].m).toLowerCase().includes(q))res.push([d.id,'',d.name,c.name]);
   CAT[d.type].ports.forEach(p=>{const i=d.ports[p.n];if(i&&(p.n+' '+i.desc+' '+vl(i.vlan)[0]+' '+i.vlan).toLowerCase().includes(q)){hits.push([d.id,p.n]);res.push([d.id,p.n,d.name+' · '+p.n,i.desc])}})});
@@ -361,17 +377,17 @@ $('#edit').onclick=e=>{editing=!editing;picking=false;e.target.classList.toggle(
 const setTheme=v=>{document.body.dataset.theme=v;$('#theme').value=v;try{localStorage.theme=v}catch{}};$('#theme').onchange=e=>setTheme(e.target.value);
 let th='grafito';try{th=localStorage.theme||th}catch{}setTheme(th);
 function load(text){try{const j=JSON.parse(text);if(!Array.isArray(j.cabs)||!Array.isArray(j.links)||j.cabs.some(c=>c.devs.some(d=>!CAT[d.type])))throw 0;
- data=normalize(j);past=[];future=[];last=JSON.stringify(data);buttons();cab=data.cabs[0].id;sel=dev=null;dirty=false;render()}catch{alert('Ese archivo no es un .json de armarios válido')}}
+ data=normalize(j);past=[];future=[];last=JSON.stringify(data);buttons();cab=data.cabs[0].id;sel=dev=null;dirty=false;render()}catch{note('Ese archivo no es un .json de armarios válido')}}
 const types=[{description:'Armarios',accept:{'application/json':['.json']}}];
-$('#open').onclick=async()=>{if(dirty&&!confirm('Hay cambios sin guardar. ¿Abrir otro igualmente?'))return;
+$('#open').onclick=async()=>{if(dirty&&!await ask('Hay cambios sin guardar. ¿Abrir otro igualmente?'))return;
  if(!window.showOpenFilePicker)return $('#file').click();
  try{[handle]=await showOpenFilePicker({types});load(await(await handle.getFile()).text())}catch(e){if(e.name!='AbortError')$('#file').click()}};
 $('#file').onchange=async e=>{if(e.target.files[0]){handle=null;load(await e.target.files[0].text())}e.target.value=''};
 $('#save').onclick=async()=>{const text=JSON.stringify(data,null,1);
  try{if(window.showSaveFilePicker){handle||=await showSaveFilePicker({suggestedName:'armarios.json',types});const w=await handle.createWritable();await w.write(text);await w.close()}
-  else throw 0;dirty=false;alert('Guardado')}
+  else throw 0;dirty=false;note('Guardado')}
  catch(e){if(e&&e.name=='AbortError')return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download='armarios.json';a.click();dirty=false}};
-addEventListener('keydown',e=>{if(e.key=='Escape'){sel=dev=null;picking=false;render()}});
+addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('#dlg').open){sel=dev=null;picking=false;render()}});
 $('#undo').onclick=()=>travel(past,future);$('#redo').onclick=()=>travel(future,past);
 addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.target.matches('input,textarea'))return;const k=e.key.toLowerCase();
  if(k=='z'||k=='y'){e.preventDefault();k=='y'||e.shiftKey?travel(future,past):travel(past,future)}});
