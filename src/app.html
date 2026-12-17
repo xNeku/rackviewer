@@ -36,7 +36,7 @@ label{display:block;margin:8px 0 2px;color:var(--m)}aside input,aside select,asi
 <div id="tip" role="tooltip"></div>
 <script>
 const IMG=/*IMG*/{};
-const VLAN={10:['Gestión','#4cc2ff'],20:['Oficina','#5fd38d'],30:['SCADA','#ff8a3d'],40:['WiFi','#c58bff'],trunk:['Trunk','#ff5c5c']};
+const VLAN={10:['Gestión','#4cc2ff'],20:['Oficina','#5fd38d'],30:['SCADA','#ff8a3d'],40:['WiFi','#c58bff'],trunk:['Trunk','#ff5c5c'],fibra:['Fibra','#ffd23f']};
 /* catálogo: cada modelo define su dibujo y dónde está cada puerto */
 const grid=(names,xs,ys,w,h)=>names.map((n,i)=>({n,x:xs[i][0],y:ys[i][0],w,h}));
 function g9300(n){const bx=n==48?[102,436,771,1104]:[771,1104];const p=[];
@@ -50,7 +50,11 @@ const CAT={
  ie3300:{m:'IE-3300-8U2X',w:700,h:995,img:'ie3300',ports:[{n:'Te1/1',x:92,y:444,w:72,h:96},{n:'Te1/2',x:92,y:544,w:72,h:96}].concat([77,178,279,380,508,609,710,811].map((y,i)=>({n:'Gi1/'+(i+3),x:338,y,w:90,h:96})))},
  ie4000:{m:'IE-4000-16T4G-E',w:700,h:701,img:'ie4000',ports:[[262,134],[322,134],[262,197],[322,197]].concat(...[[101,341],[101,499],[262,341],[262,499]].map(([x,y])=>[[x,y],[x+60,y],[x,y+65],[x+60,y+65]])).map(([x,y],i)=>({n:'Gi1/'+(i+1),x,y,w:56,h:62}))},
  patch:{m:'Panel de parcheo 24p',w:1800,h:170,ports:Array.from({length:24},(_,i)=>({n:''+(i+1),x:190+i*59+(i/6|0)*18,y:60,w:48,h:50}))},
- sai:{m:'SAI 2U',w:1800,h:340,ports:[]}
+ sai:{m:'SAI 2U',w:1800,h:340,ports:[]},
+ fo24:{m:'Panel de fibra 24 (12 dúplex)',w:1800,h:170,ports:Array.from({length:12},(_,i)=>({n:(2*i+1)+'-'+(2*i+2),x:80+i*137,y:62,w:110,h:52}))},
+ fo12:{m:'Panel de fibra 12 (6 dúplex)',w:1800,h:170,ports:Array.from({length:6},(_,i)=>({n:(2*i+1)+'-'+(2*i+2),x:80+i*230,y:62,w:110,h:52}))},
+ regleta:{m:'Regleta de alimentación',w:1800,h:170,ports:[]},
+ swanx:{m:'Switch (modelo por confirmar)',w:1800,h:172,img:'c9300-24',ports:g9300(24).map((p,i)=>({...p,n:'Gi1/'+(i+1)}))}
 };
 /* datos de ejemplo, todo inventado */
 function demo(){
@@ -68,7 +72,7 @@ function demo(){
    d('ie1','ie3300','SW-NAVE1-01',{ip:'192.0.2.21'}),
    d('ie2','ie4000','SW-NAVE1-02',{ip:'192.0.2.22'})]}
  ],links:[]};
- const all=data.cabs.flatMap(c=>c.devs),D=id=>all.find(x=>x.id==id);
+ const D=id=>data.cabs.flatMap(c=>c.devs).find(x=>x.id==id);
  const set=(id,p,vlan,desc)=>D(id).ports[p]={vlan,desc};
  const L=(a,p,b,q,vlan,desc,desc2)=>{set(a,p,vlan,desc);set(b,q,vlan,desc2||desc);data.links.push([a,p,b,q])};
  L('rt','Gi0/0/0','core','Te1/0/1','trunk','Enlace router-core');
@@ -82,7 +86,24 @@ function demo(){
  set('acc2','Gi1/0/1',10,'Portátil de mantenimiento');
  set('ie1','Gi1/3',30,'PLC línea 1 (ejemplo)');set('ie1','Gi1/4',30,'HMI línea 1');set('ie1','Gi1/7',40,'AP nave');
  set('ie2','Gi1/5',30,'Báscula');set('ie2','Gi1/6',30,'PC de control');
+ data.cabs.unshift(anexo(d));
+ anexoLinks(data,L,set);
  return data}
+/* armario calcado de un croquis, con nombres inventados */
+function anexo(d){return{id:'anx',name:'Armario anexo (ejemplo)',kind:'rack',u:8,devs:[
+ d('fcpd','fo24','Fibra CPD',{u:8}),d('ftal','fo12','Dúplex taller',{u:7}),
+ d('fc1','fo12','Cuadros A1 / B1',{u:6}),d('fc2','fo12','Cuadros A2 / B2',{u:5}),
+ d('reg','regleta','Regleta',{u:4}),d('swx','swanx','SW-ANX-DEMO',{u:3,ip:'192.0.2.31'}),
+ d('ppx','patch','Panel de parcheo',{u:2}),d('fsb','fo24','Fibra Sala B',{u:1})]}}
+function anexoLinks(data,L,set){
+ const F='fibra',puente=(a,b,desc)=>L('fcpd',a,'fsb',b,F,desc||'Paso CPD ↔ Sala B');
+ puente('1-2','1-2');puente('3-4','3-4','Controladora WiFi antigua');puente('5-6','5-6','Firewall A');
+ puente('7-8','7-8','Red de cámaras');puente('11-12','11-12','Enlace zona 1');
+ puente('15-16','13-14');puente('17-18','15-16');
+ L('fcpd','9-10','swx','Gi1/1',F,'Fibra hacia CPD');L('fsb','9-10','swx','Gi1/2',F,'Fibra hacia Sala B');
+ set('fc1','1-2',F,'Cuadro A1');set('fc1','5-6',F,'Cuadro B1');set('fc2','3-4',F,'Cuadro A2');set('fc2','5-6',F,'Cuadro B2');
+ set('fc2','9-10',F,'Planta auxiliar, zonas 2 y 3');set('fc2','11-12',F,'Zonas 4 a 9');set('ftal','11-12',F,'Zonas 4 a 9');
+ set('fsb','19-20',F,'Switch de cámaras (Sala B)');set('fsb','21-22',F,'Switch de cámaras (zona 1)')}
 
 let data=demo(),cab=data.cabs[0].id,sel=null,dev=null,zoom=1,editing=false,dirty=false,picking=false,hits=[],vf=null,handle=null;
 const $=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg';
@@ -109,7 +130,7 @@ function draw(){
  c.devs.forEach(d=>{const t=CAT[d.type],p=pos[d.id],g=el('g',{transform:`translate(${p.x} ${p.y}) scale(${p.s})`},svg);
   const body=el('g',{class:'dev',tabindex:0,role:'button','aria-label':d.name+', '+t.m},g);
   if(t.img)el('image',{href:IMG[t.img],width:t.w,height:t.h},body);
-  else{el('rect',{width:t.w,height:t.h,rx:12,fill:d.type=='sai'?'#232830':'#3b4250'},body);el('text',{x:30,y:t.h/2+15,fill:'#dfe3ea','font-size':38},body).textContent=d.type=='sai'?d.name:'';
+  else{el('rect',{width:t.w,height:t.h,rx:12,fill:t.ports.length?'#3b4250':'#232830'},body);el('text',{x:24,y:t.ports.length?42:t.h/2+15,fill:'#dfe3ea','font-size':34},body).textContent=d.name;
    t.ports.forEach(q=>{el('rect',{x:q.x,y:q.y,width:q.w,height:q.h,rx:5,fill:'#0a0c0f'},body);el('text',{x:q.x+q.w/2,y:q.y+q.h+34,fill:'#ccd','font-size':26,'text-anchor':'middle'},body).textContent=q.n})}
   body.onclick=()=>{dev=d.id;sel=null;picking=false;render()};body.onkeydown=e=>{if(e.key=='Enter')body.onclick()};
   el('text',{x:4,y:c.kind=='din'?-24:-1,fill:'#98a2b3','font-size':c.kind=='din'?48:0},g).textContent=d.name;
