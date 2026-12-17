@@ -29,13 +29,12 @@ nav .it .dotb{padding:7px 4px 7px 10px}
 #logo{border-style:dashed;color:var(--m)}#logo.has{border:0;background:#fff;padding:3px 8px;height:34px}#logo img{display:block;height:28px;max-width:140px;object-fit:contain}
 dialog{background:var(--p);color:var(--t);border:1px solid var(--edge);border-radius:6px;width:min(340px,90vw);padding:16px}
 dialog::backdrop{background:#0008}dialog p{margin:0 0 10px}dialog input{width:100%}dialog .row{justify-content:flex-end}
-/* parpadeo tipo LED de enlace */
-@keyframes led{0%,100%{opacity:1}45%{opacity:1}50%{opacity:.25}60%{opacity:1}72%{opacity:.25}80%{opacity:1}}
-.dot,nav .pt{animation:led 1.6s linear infinite}
-.dot:nth-of-type(3n),nav .it:nth-child(3n) .pt{animation-duration:2.1s;animation-delay:-.7s}
-.dot:nth-of-type(3n+1),nav .it:nth-child(3n+1) .pt{animation-duration:1.3s;animation-delay:-.3s}
-.dot.dim{animation:none}
-@media(prefers-reduced-motion:reduce){.dot,nav .pt{animation:none}}
+/* parpadeo lento, solo en la lista lateral */
+@keyframes led{0%,100%{opacity:1}50%{opacity:.3}}
+nav .pt{animation:led 4s ease-in-out infinite}
+nav .it:nth-child(3n) .pt{animation-duration:5s;animation-delay:-2s}
+nav .it:nth-child(3n+1) .pt{animation-duration:4.5s;animation-delay:-1s}
+@media(prefers-reduced-motion:reduce){nav .pt{animation:none}}
 #menu{position:fixed;z-index:10;background:var(--p);border:1px solid var(--edge);box-shadow:0 6px 18px #0006;padding:8px;width:220px}
 #menu[hidden]{display:none}#menu .li{border:0}#menu select{width:100%}#menu label{margin:8px 0 2px}
 .colors{display:flex;flex-wrap:wrap;gap:4px}.colors button{width:32px;padding:0}.colors button[aria-pressed=true]{border-color:var(--a);border-width:2px}
