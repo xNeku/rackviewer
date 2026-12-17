@@ -75,6 +75,14 @@ body.editing svg{touch-action:none}body.editing .device{cursor:grab}
 .jack{fill:none;stroke-width:5}.go{cursor:pointer;pointer-events:auto;paint-order:stroke;stroke:var(--frame);stroke-width:12}
 .go:hover{opacity:.75}#tip hr{border:0;border-top:1px solid var(--l)}
 #tip{position:fixed;display:none;pointer-events:none;background:var(--p);border:1px solid var(--edge);box-shadow:0 4px 12px #0004;padding:8px 10px;max-width:360px;z-index:9;font-size:13px}
+.addh{margin:18px 0 8px;font-size:14px}
+.cat{border:1px solid color-mix(in srgb,var(--t) 18%,transparent);border-radius:6px;margin:0 0 6px}
+.cat summary{cursor:pointer;padding:11px 12px;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.cat summary span{opacity:.5;font-weight:400}
+.pick{display:block;width:calc(100% - 12px);margin:0 6px 6px;text-align:left;padding:8px 10px;height:auto}
+.pick b{font-weight:400}
+.pick i{display:block;height:24px;background:left center/contain no-repeat;margin-bottom:4px}
+.pick:disabled{opacity:.45}
 </style></head><body>
 <div id="splash" aria-label="Cargando">
  <svg viewBox="0 0 290 100" aria-hidden="true"><defs><linearGradient id="blue" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="290" y2="100"><stop offset="0" stop-color="#1c7ed6"/><stop offset=".6" stop-color="#4dabf7"/><stop offset="1" stop-color="#a5d8ff"/></linearGradient>
@@ -156,14 +164,18 @@ Object.assign(CAT,{
 });
 /* lo que hay en planta pero aún no se puede dibujar */
 const PENDING=['Switch de Tenable.ot (falta el modelo)'];
-const GROUPS=[['Switches de rack',['c9500','c9300-48','c9300-24','c9300nm4g','c9300nm8x','c9200','c2960x','stratix5410','swanx']],
- ['Switches industriales (carril DIN)',['ie3000','ie3200','ie3300','ie4000']],
- ['Router, firewall y WiFi',['isr4331','fpr1000','c9800','c9800lc']],
+const GROUPS=[
+ ['Switches de rack',['c9500','c9300-48','c9300-24','c9300nm4g','c9300nm8x','c9200','c2960x','swanx']],
+ ['Switches industriales',['ie3000','ie3200','ie3300','ie4000','stratix5410']],
+ ['Router y firewall',['isr4331','fpr1000']],
+ ['WiFi',['c9800','c9800lc']],
  ['Conversores de medio',['mcf3000','mc101xl','mc1008sp']],
  ['Fibra y parcheo',['fo8','fo12','fo24','fo48','cajafo','patch']],
  ['Alimentación',['ats','sai','regleta','fuente']]];
-const options=()=>GROUPS.map(([g,ks])=>`<optgroup label="${g}">${ks.map(k=>`<option value="${k}">${CAT[k].m}</option>`).join('')}</optgroup>`).join('')+
- `<optgroup label="Pendientes">${PENDING.map(n=>`<option disabled>${n}</option>`).join('')}</optgroup>`;
+let openGroup='';
+const picker=()=>{const sec=(g,body,n)=>`<details class="cat" data-g="${g}"${openGroup==g?' open':''}><summary>${g}<span>${n}</span></summary>${body}</details>`;
+ return GROUPS.map(([g,ks])=>sec(g,ks.map(k=>`<button type="button" class="pick" data-t="${k}">${CAT[k].img?`<i style="background-image:url(${IMG[CAT[k].img]})"></i>`:''}<b>${CAT[k].m}</b></button>`).join(''),ks.length)).join('')+
+ sec('Pendientes',PENDING.map(n=>`<button type="button" class="pick" disabled><b>${n}</b></button>`).join(''),PENDING.length)};
 /* datos de ejemplo, todo inventado */
 function demo(){
  const d=(id,type,name,o={})=>({id,type,name,ip:'',notes:'',ports:{},...o});
@@ -405,10 +417,11 @@ function side(){const s=$('#side');
      if(!m||!t.ports.some(q=>q.n==m[1]))continue;if(m[3]=='connected'||m[2])d.ports[m[1]]={vlan:isNaN(m[4])?m[4]:+m[4],desc:m[2]};ok++}
     touch();render();note(ok+' puertos reconocidos')}}
  }else{const c=data.cabs.find(c=>c.id==cab);
-  s.innerHTML=editing?`<h2>${esc(c.name)}</h2><p class="m">Arrastra un equipo para moverlo. Si lo sueltas sobre otro igual, se intercambian.</p><label for="add">Añadir equipo</label><select id="add"><option value="">Elige modelo…</option>${options()}</select>
+  s.innerHTML=editing?`<h2>${esc(c.name)}</h2><p class="m">Arrastra un equipo para moverlo. Si lo sueltas sobre otro igual, se intercambian.</p><h3 class="addh">Añadir equipo</h3>${picker()}
     <div class="row"><span class="m">${c.u} filas</span><button id="rm">−</button><button id="rp">+</button></div>`:'';
-  if(editing){$('#add').onchange=e=>{const type=e.target.value;if(!type)return;const h=defH(type),d={id:'d'+Date.now(),type,name:'NUEVO',ip:'',notes:'',ports:{},h,w:widthFor(type,h),u:0,x:0};
-     c.devs.push(d);place(c,d);dev=d.id;touch();render()};
+  if(editing){s.querySelectorAll('.cat').forEach(x=>x.ontoggle=()=>{if(x.open)openGroup=x.dataset.g;else if(openGroup==x.dataset.g)openGroup=''});
+  s.querySelectorAll('.pick[data-t]').forEach(x=>x.onclick=()=>{const type=x.dataset.t;const h=defH(type),d={id:'d'+Date.now(),type,name:'NUEVO',ip:'',notes:'',ports:{},h,w:widthFor(type,h),u:0,x:0};
+     c.devs.push(d);place(c,d);dev=d.id;touch();render()});
    $('#rp').onclick=()=>{c.u++;touch();render()};$('#rm').onclick=()=>{if(c.u>1&&c.devs.every(d=>d.u+d.h-1<c.u)){c.u--;touch();render()}else note('Primero libera la fila de arriba')};}}
  if(sel||dev){const b=document.createElement('button');b.className='li';b.textContent='← Volver al armario';b.onclick=()=>{sel=dev=null;picking=false;render()};s.appendChild(b)}
  s.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>goto(...b.dataset.go.split('|')));
