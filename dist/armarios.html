@@ -163,7 +163,7 @@ const defH=t=>full(t)?Math.round(CAT[t].h/170)||1:2;
 const overlap=(a,b,u,x)=>x<b.x+b.w&&x+a.w>b.x&&u<b.u+b.h&&u+a.h>b.u;
 const fits=(c,d,u,x)=>u>=1&&u+d.h-1<=c.u&&x>=0&&x+d.w<=COLS&&c.devs.every(o=>o==d||!o.u||!overlap(d,o,u,x));
 function place(c,d){for(;;){for(let u=c.u-d.h+1;u>=1;u--)for(let x=0;x+d.w<=COLS;x++)if(fits(c,d,u,x)){d.u=u;d.x=x;return}c.u++}}
-function normalize(j){j.folders=Array.isArray(j.folders)?j.folders:[];j.cabs.forEach(c=>{c.u=c.u||12;
+function normalize(j){j.vlans=j.vlans&&typeof j.vlans=='object'&&!Array.isArray(j.vlans)?j.vlans:{};j.folders=Array.isArray(j.folders)?j.folders:[];j.cabs.forEach(c=>{c.u=c.u||12;
  c.devs.forEach(d=>{d.h=d.h||defH(d.type);d.w=d.w||widthFor(d.type,d.h);if(d.x==null)d.x=full(d.type)?0:null});
  c.devs.filter(d=>d.x==null||!d.u).forEach(d=>{d.u=0;place(c,d)})});return j}
 
@@ -179,7 +179,16 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const all=()=>data.cabs.flatMap(c=>c.devs.map(d=>({d,c})));
 const find=id=>all().find(x=>x.d.id==id);
 const linkOf=(id,p)=>{const l=data.links.find(l=>l[0]==id&&l[1]==p||l[2]==id&&l[3]==p);return l&&(l[0]==id&&l[1]==p?[l[2],l[3]]:[l[0],l[1]])};
-const vl=v=>VLAN[v]||[v?'VLAN '+v:'Sin VLAN','#aaa'];
+/* VLAN = las de fábrica + las creadas (van en el .json) + las que ya usen los puertos */
+const hex=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#8b929c';
+const vl=v=>{const x=VLAN[v]||(Object.hasOwn(data.vlans,v)&&data.vlans[v]);return x?[x[0],hex(x[1])]:[v?'VLAN '+v:'Sin VLAN','#8b929c']};
+const vlans=()=>[...new Set([...Object.keys(VLAN),...Object.keys(data.vlans),...all().flatMap(({d})=>Object.values(d.ports).map(i=>String(i.vlan??'')))])].filter(Boolean);
+const EXTRA=['#0c8599','#e8590c','#9c36b5','#5c940d','#d6336c','#3b5bdb','#087f5b','#846358'];
+async function newVlan(){const t=await ask('Nueva VLAN: número y, si quieres, nombre (ej. 50 Cámaras)',{input:true});if(!t)return;
+ const m=t.match(/^(\d+)\s*(.*)$/),id=m?String(+m[1]):t;
+ if(id in Object.prototype)return;
+ if(!VLAN[id]&&(!Object.hasOwn(data.vlans,id)||m?.[2]))data.vlans[id]=[m?(m[2]||'VLAN '+id):t,data.vlans[id]?.[1]||EXTRA[Object.keys(data.vlans).length%EXTRA.length]];
+ return isNaN(id)?id:+id}
 const el=(t,a,parent)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);parent?.appendChild(e);return e};
 const used=d=>CAT[d.type].ports.filter(p=>d.ports[p.n]||linkOf(d.id,p.n)).length;
 try{if(localStorage.logo)data.logo=localStorage.logo}catch{}
@@ -269,12 +278,12 @@ function side(){const s=$('#side');
  if(sel){const [id,p]=sel,{d}=find(id),i=d.ports[p]||{},lk=linkOf(id,p);
   const chain=[[id,p]],seen=new Set([id]);let n=lk;while(n&&!seen.has(n[0])){chain.push(n);seen.add(n[0]);const D=find(n[0]).d;if(D.type!='patch')break;n=null}
   s.innerHTML=`<h2>${esc(p)}</h2><div class="m">${esc(d.name)}</div>`+(editing?
-   `<label for="desc">Descripción</label><input id="desc" value="${esc(i.desc)}"><label for="vlan">VLAN</label><input id="vlan" list="vls" value="${esc(i.vlan)}"><datalist id="vls">${Object.keys(VLAN).map(v=>`<option value="${v}">${VLAN[v][0]}</option>`).join('')}</datalist>
+   `<label for="desc">Descripción</label><input id="desc" value="${esc(i.desc)}"><label for="vlan">VLAN</label><select id="vlan"><option value="">Sin VLAN</option>${vlans().map(v=>`<option value="${esc(v)}" ${String(i.vlan)==v?'selected':''}>${esc((isNaN(v)?'':v+' · ')+(vl(v)[0]=='VLAN '+v?'sin nombre':vl(v)[0]))}</option>`).join('')}<option value="+">+ Nueva VLAN…</option></select>
     <div class="row"><button id="con" class="${picking?'on':''}">${picking?'Toca el puerto destino…':'Conectar con…'}</button>${lk?'<button id="dis">Desconectar</button>':''}<button id="free">Vaciar puerto</button></div>`:
    `<dl><dt>Descripción</dt><dd>${esc(i.desc||'—')}</dd><dt>VLAN</dt><dd>${esc(vl(i.vlan)[0])}</dd><dt>Estado</dt><dd>${d.ports[p]||lk?'En uso':'Libre'}</dd></dl>`)+
    (lk?`<label>Recorrido</label>`+chain.map(([a,b],k)=>`<button class="li" data-go="${a}|${b}">${k?'↳ ':''}${esc(find(a).d.name)} · ${b}<br><span class="m">${esc(find(a).c.name)}</span></button>`).join(''):'');
   if(editing){const up=(k,v)=>{(d.ports[p]||={vlan:'',desc:''})[k]=v;touch();draw()};
-   $('#desc').onchange=e=>up('desc',e.target.value);$('#vlan').onchange=e=>up('vlan',isNaN(e.target.value)||!e.target.value?e.target.value:+e.target.value);
+   $('#desc').onchange=e=>up('desc',e.target.value);$('#vlan').onchange=async e=>{let v=e.target.value;if(v=='+'){v=await newVlan();if(v===undefined)return side();up('vlan',v);return render()}up('vlan',isNaN(v)||!v?v:+v)};
    $('#con').onclick=()=>{picking=!picking;side()};if(lk)$('#dis').onclick=()=>{unlink(id,p);touch();render()};
    $('#free').onclick=()=>{unlink(id,p);delete d.ports[p];touch();render()}}
  }else if(dev&&find(dev)){const {d,c}=find(dev),t=CAT[d.type],n=used(d);
@@ -306,7 +315,7 @@ function side(){const s=$('#side');
  s.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>goto(...b.dataset.go.split('|')));
  if(!sel&&!dev){
   if(!editing)s.innerHTML=`<h2>${esc(data.cabs.find(c=>c.id==cab).name)}</h2><p class="m">Pasa el ratón por un puerto para ver qué hay. Haz clic para fijarlo.</p>`;}}
-function legend(){const L=$('#legend');L.innerHTML=Object.entries(VLAN).map(([k,[n,col]])=>`<button class="${vf==k?'on':''}" aria-pressed="${vf==k}" data-v="${k}"><span class="sw" style="background:${col}"></span>${n}</button>`).join('');
+function legend(){const L=$('#legend');L.innerHTML=vlans().map(k=>{const[n,col]=vl(k);return`<button class="${vf==k?'on':''}" aria-pressed="${vf==k}" data-v="${esc(k)}"><span class="sw" style="background:${col}"></span>${esc(n)}</button>`}).join('');
  L.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{vf=vf==b.dataset.v?null:b.dataset.v;render()})}
 /* lista lateral: carpetas, puntos de color y menú de cada elemento */
 const COL=[['Gris','#8b929c'],['Rojo','#e03131'],['Naranja','#f76707'],['Amarillo','#f2b705'],['Verde','#2f9e44'],['Azul','#1c7ed6'],['Violeta','#7048e8'],['Rosa','#d6336c']];
