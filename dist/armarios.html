@@ -126,6 +126,7 @@ const CAT={
  c9800:{m:'Catalyst 9800-40 (WLC)',w:1800,h:163,img:'c9800',ports:[[1400,100],[1400,40],[1455,100],[1455,40]].map((a,i)=>({n:'Te0/0/'+i,x:a[0],y:a[1],w:52,h:31}))},
  ie3300:{m:'IE-3300-8U2X',w:700,h:995,img:'ie3300',ports:[{n:'Te1/1',x:92,y:444,w:72,h:96},{n:'Te1/2',x:92,y:544,w:72,h:96}].concat([77,178,279,380,508,609,710,811].map((y,i)=>({n:'Gi1/'+(i+3),x:338,y,w:90,h:96})))},
  ie4000:{m:'IE-4000-16T4G-E',w:700,h:701,img:'ie4000',ports:[[262,134],[322,134],[262,197],[322,197]].concat(...[[101,341],[101,499],[262,341],[262,499]].map(([x,y])=>[[x,y],[x+60,y],[x,y+65],[x+60,y+65]])).map(([x,y],i)=>({n:'Gi1/'+(i+1),x,y,w:56,h:62}))},
+ fo96:{m:'Panel de fibra 96 (2×4 casillas, 6 pares SC)',w:1800,h:340,fib:1,conn:'SC',cas:1,ports:Array.from({length:48},(_,i)=>({n:(2*i+1)+'-'+(2*i+2),x:52+Math.floor(i%24/6)*432+i%6*68,y:i<24?56:200,w:58,h:92}))},
  patch:{m:'Panel de parcheo 24p',w:1800,h:170,pass:1,ports:Array.from({length:24},(_,i)=>({n:''+(i+1),x:190+i*59+(i/6|0)*18,y:60,w:48,h:50}))},
  sai:{m:'SAI 2U',w:1800,h:340,ports:[]},
  fo8:{m:'Bandeja de fibra 8 (4 dúplex)',w:1800,h:170,fib:1,ports:duo(4,1,200,230)},
@@ -170,7 +171,7 @@ const GROUPS=[
  ['Router y firewall',['isr4331','fpr1000']],
  ['WiFi',['c9800','c9800lc']],
  ['Conversores de medio',['mcf3000','mc101xl','mc1008sp']],
- ['Fibra y parcheo',['fo8','fo12','fo24','fo48','cajafo','patch']],
+ ['Fibra y parcheo',['fo8','fo12','fo24','fo48','fo96','cajafo','patch']],
  ['Alimentación',['ats','sai','regleta','fuente']]];
 let openGroup='';
 const picker=()=>{const sec=(g,body,n)=>`<details class="cat" data-g="${g}"${openGroup==g?' open':''}><summary>${g}<span>${n}</span></summary>${body}</details>`;
@@ -269,7 +270,7 @@ function route(id,p){const start=[id,p],seen=new Set([key(start)]);
  return left.length||right.length?[...left.reverse(),start,...right]:[start]}
 /* tipo de fibra: manda el del puerto y, si no, el de la bandeja */
 const MODE={SM:['Monomodo','#4dabf7'],MM:['Multimodo','#22d3c5']},CONN={LC:'LC',SC:'SC (cuadrado)',ST:'ST (redondo)'};
-const fiber=(d,p)=>{if(!CAT[d.type].fib)return null;const i=d.ports[p]||{};return{mode:MODE[i.fmode]?i.fmode:MODE[d.fmode]?d.fmode:'SM',conn:CONN[i.conn]?i.conn:CONN[d.conn]?d.conn:'LC'}};
+const fiber=(d,p)=>{if(!CAT[d.type].fib)return null;const i=d.ports[p]||{};return{mode:MODE[i.fmode]?i.fmode:MODE[d.fmode]?d.fmode:'SM',conn:CONN[i.conn]?i.conn:CONN[d.conn]?d.conn:CAT[d.type].conn||'LC'}};
 const fiberText=f=>MODE[f.mode][0]+' · '+CONN[f.conn];
 const mixed=ch=>new Set(ch.map(([a,b])=>fiber(find(a).d,b)?.mode).filter(Boolean)).size>1;
 const where=([a,b])=>{const{d,c}=find(a);return{d,c,p:b}};
@@ -300,10 +301,11 @@ function connector(g,x,y,f){const a={class:'jack',stroke:MODE[f.mode][1]};
  else{const w=f.conn=='SC'?38:24,h=f.conn=='SC'?36:32;el('rect',{...a,x:x-w/2,y:y-h/2,width:w,height:h,rx:2},g);el('circle',{cx:x,cy:y,r:5,fill:MODE[f.mode][1]},g)}}
 function faceplate(g,d,t){
  el('rect',{width:t.w,height:t.h,rx:6,class:'plate'},g);
- el('text',{x:24,y:t.ports.length?34:t.h/2+12,class:'ptxt'},g).textContent=t.w>1000?d.name+(t.fib?'  ·  '+(d.fmode||'SM')+' '+(d.conn||'LC'):t.sim?'  ·  '+t.tag+' (simulado)':''):(t.tag||(d.type=='fuente'?'24 V':d.fmode||'SM'));
+ if(t.cas)for(let k=0;k<8;k++)el('rect',{x:40+k%4*432,y:k<4?48:192,width:420,height:136,rx:6,fill:'none',stroke:'var(--t)','stroke-opacity':.3,'stroke-width':2},g);
+ el('text',{x:24,y:t.ports.length?34:t.h/2+12,class:'ptxt'},g).textContent=t.w>1000?d.name+(t.fib?'  ·  '+(d.fmode||'SM')+' '+(d.conn||t.conn||'LC'):t.sim?'  ·  '+t.tag+' (simulado)':''):(t.tag||(d.type=='fuente'?'24 V':d.fmode||'SM'));
  t.ports.forEach(q=>{el('rect',{x:q.x,y:q.y,width:q.w,height:q.h,rx:5,class:'hole'},g);
   const f=fiber(d,q.n);if(f)[.24,.76].forEach(k=>connector(g,q.x+q.w/2,q.y+q.h*k,f));
-  if(t.w>1000||t.sim)el('text',{x:q.x+q.w/2,y:q.y+q.h+(t.w>1000?34:19),class:'plbl'+(t.w>1000?'':' din'),'text-anchor':'middle'},g).textContent=q.l||q.n})}
+  if(t.w>1000||t.sim)el('text',{x:q.x+q.w/2,y:q.y+q.h+(t.cas?22:t.w>1000?34:19),class:'plbl'+(t.w>1000&&!t.cas?'':' din'),'text-anchor':'middle'},g).textContent=q.l||q.n})}
 
 function draw(){
  const c=data.cabs.find(c=>c.id==cab),st=$('#stage');
@@ -398,7 +400,7 @@ function side(){const s=$('#side');
    $('#free').onclick=()=>{unlink(id,p);delete d.ports[p];touch();render()}}
  }else if(dev&&find(dev)){const {d,c}=find(dev),t=CAT[d.type],n=used(d);
   s.innerHTML=`<h2>${esc(d.name)}</h2><div class="m">${t.m} · ${esc(c.name)}</div>`+(editing?
-   `<label for="nm">Nombre</label><input id="nm" value="${esc(d.name)}"><label for="ip">IP de gestión</label><input id="ip" value="${esc(d.ip)}"><label for="nt">Notas</label><textarea id="nt">${esc(d.notes)}</textarea>`+(t.fib?`<label for="dfm">Tipo de fibra</label><select id="dfm">${Object.entries(MODE).map(([k,v])=>`<option value="${k}" ${(d.fmode||'SM')==k?'selected':''}>${v[0]}</option>`).join('')}</select><label for="dfc">Conector</label><select id="dfc">${Object.entries(CONN).map(([k,v])=>`<option value="${k}" ${(d.conn||'LC')==k?'selected':''}>${v}</option>`).join('')}</select>`:'')+`
+   `<label for="nm">Nombre</label><input id="nm" value="${esc(d.name)}"><label for="ip">IP de gestión</label><input id="ip" value="${esc(d.ip)}"><label for="nt">Notas</label><textarea id="nt">${esc(d.notes)}</textarea>`+(t.fib?`<label for="dfm">Tipo de fibra</label><select id="dfm">${Object.entries(MODE).map(([k,v])=>`<option value="${k}" ${(d.fmode||'SM')==k?'selected':''}>${v[0]}</option>`).join('')}</select><label for="dfc">Conector</label><select id="dfc">${Object.entries(CONN).map(([k,v])=>`<option value="${k}" ${(d.conn||t.conn||'LC')==k?'selected':''}>${v}</option>`).join('')}</select>`:'')+`
     <div class="row"><span class="m">Mover</span><button data-mv="0,-1" aria-label="Izquierda">←</button><button data-mv="1,0" aria-label="Subir">↑</button><button data-mv="-1,0" aria-label="Bajar">↓</button><button data-mv="0,1" aria-label="Derecha">→</button></div>
     <div class="row"><span class="m">Alto ${d.h}U</span><button id="hm">−</button><button id="hp">+</button><button id="del">Quitar equipo</button></div>
     <label for="cli">Pegar salida de "show interface status"</label><textarea id="cli" rows="4" placeholder="Gi1/0/1   PC oficina   connected   20"></textarea><div class="row"><button id="imp">Importar puertos</button></div>`:
