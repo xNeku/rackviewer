@@ -1,0 +1,13 @@
+# Armarios de red (maqueta)
+
+`dist/armarios.html`: un solo archivo, se abre en Edge sin instalar nada. Los datos de ejemplo son inventados.
+
+- Pasar el ratón por un puerto: info y su cable. Clic: fijarlo.
+- Editar: cambiar puertos, conectar, añadir/mover equipos, pegar `show interface status`.
+- Guardar / Abrir: un `.json` (puede estar en una carpeta de SharePoint sincronizada).
+
+Regenerar tras tocar `src/` o `img/`: `python3 src/build.py`
+
+Imágenes y nombres de puertos: netbox-community/devicetype-library (CC0). Logos y diseño de equipos son de Cisco.
+
+No subir aquí datos reales de la red.
