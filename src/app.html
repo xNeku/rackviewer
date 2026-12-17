@@ -279,7 +279,7 @@ function side(){const s=$('#side');
   const chain=[[id,p]],seen=new Set([id]);let n=lk;while(n&&!seen.has(n[0])){chain.push(n);seen.add(n[0]);const D=find(n[0]).d;if(D.type!='patch')break;n=null}
   s.innerHTML=`<h2>${esc(p)}</h2><div class="m">${esc(d.name)}</div>`+(editing?
    `<label for="desc">Descripción</label><input id="desc" value="${esc(i.desc)}"><label for="vlan">VLAN</label><select id="vlan"><option value="">Sin VLAN</option>${vlans().map(v=>`<option value="${esc(v)}" ${String(i.vlan)==v?'selected':''}>${esc((isNaN(v)?'':v+' · ')+(vl(v)[0]=='VLAN '+v?'sin nombre':vl(v)[0]))}</option>`).join('')}<option value="+">+ Nueva VLAN…</option></select>
-    <div class="row"><button id="con" class="${picking?'on':''}">${picking?'Toca el puerto destino…':'Conectar con…'}</button>${lk?'<button id="dis">Desconectar</button>':''}<button id="free">Vaciar puerto</button></div>`:
+    <div class="row"><button id="con" class="${picking?'on':''}">${picking?'Toca el puerto destino…':'Conectar con…'}</button>${picking?'<p class="m">Puede estar en otro armario: elígelo en la lista y toca el puerto. Vuelve a pulsar el botón para cancelar.</p>':''}${lk?'<button id="dis">Desconectar</button>':''}<button id="free">Vaciar puerto</button></div>`:
    `<dl><dt>Descripción</dt><dd>${esc(i.desc||'—')}</dd><dt>VLAN</dt><dd>${esc(vl(i.vlan)[0])}</dd><dt>Estado</dt><dd>${d.ports[p]||lk?'En uso':'Libre'}</dd></dl>`)+
    (lk?`<label>Recorrido</label>`+chain.map(([a,b],k)=>`<button class="li" data-go="${a}|${b}">${k?'↳ ':''}${esc(find(a).d.name)} · ${b}<br><span class="m">${esc(find(a).c.name)}</span></button>`).join(''):'');
   if(editing){const up=(k,v)=>{(d.ports[p]||={vlan:'',desc:''})[k]=v;touch();draw()};
@@ -327,7 +327,7 @@ function row(o,isFolder,sub){const d=document.createElement('div'),col=COL[o.col
  const [dot,nm,more]=d.children;
  dot.onclick=e=>menu(e,o,isFolder,true);more.onclick=e=>menu(e,o,isFolder);d.oncontextmenu=e=>{e.preventDefault();menu(e,o,isFolder)};
  if(isFolder){nm.setAttribute('aria-expanded',!closed.has(o.id));nm.onclick=()=>{closed.has(o.id)?closed.delete(o.id):closed.add(o.id);tabs()};drop(d,o.id)}
- else{nm.onclick=()=>{cab=o.id;sel=dev=null;picking=false;render()};
+ else{nm.onclick=()=>{cab=o.id;if(!picking)sel=dev=null;render()};
   d.draggable=true;d.ondragstart=e=>e.dataTransfer.setData('text/plain',o.id);if(sub)drop(d,o.folder)}
  return d}
 function drop(d,folder){d.ondragover=e=>{e.preventDefault();d.classList.add('over')};d.ondragleave=()=>d.classList.remove('over');
