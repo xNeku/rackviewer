@@ -31,9 +31,7 @@ dialog{background:var(--p);color:var(--t);border:1px solid var(--edge);border-ra
 dialog::backdrop{background:#0008}dialog p{margin:0 0 10px}dialog input{width:100%}dialog .row{justify-content:flex-end}
 /* parpadeo lento, solo en la lista lateral */
 @keyframes led{0%,100%{opacity:1}50%{opacity:.3}}
-nav .pt{animation:led 4s ease-in-out infinite}
-nav .it:nth-child(3n) .pt{animation-duration:5s;animation-delay:-2s}
-nav .it:nth-child(3n+1) .pt{animation-duration:4.5s;animation-delay:-1s}
+nav .pt{animation:led 2s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){nav .pt{animation:none}}
 #menu{position:fixed;z-index:10;background:var(--p);border:1px solid var(--edge);box-shadow:0 6px 18px #0006;padding:8px;width:220px}
 #menu[hidden]{display:none}#menu .li{border:0}#menu select{width:100%}#menu label{margin:8px 0 2px}
