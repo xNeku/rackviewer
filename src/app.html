@@ -1,42 +1,48 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Armarios de red (maqueta)</title>
 <style>
-:root{--bg:#12151a;--p:#1b2028;--l:#2c333f;--t:#e8ebf0;--m:#98a2b3;--a:#4cc2ff}
-*{box-sizing:border-box}body{margin:0;font:15px/1.45 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--t);height:100vh;display:flex;flex-direction:column}
-header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;background:var(--p);border-bottom:1px solid var(--l)}
-button,input,select,textarea{font:inherit;color:var(--t);background:#242b36;border:1px solid var(--l);border-radius:8px;padding:6px 10px;min-height:36px}
-button{cursor:pointer}button:hover{border-color:var(--a)}button.on{background:var(--a);color:#06121c;border-color:var(--a);font-weight:600}
-:focus-visible{outline:2px solid var(--a);outline-offset:2px}
-.sp{flex:1}#q{min-width:220px}
-main{flex:1;display:flex;min-height:0}#stage{flex:1;overflow:auto;padding:16px}
-aside{width:340px;overflow:auto;background:var(--p);border-left:1px solid var(--l);padding:14px}
-@media(max-width:850px){main{flex-direction:column}aside{width:auto;height:40vh;border-left:0;border-top:1px solid var(--l)}}
-svg{display:block;margin:auto;user-select:none}
-.port{fill:transparent;stroke:transparent;stroke-width:5;cursor:pointer}.port:hover,.port:focus{stroke:#fff;outline:none}
-.port.sel{stroke:var(--a);stroke-width:8;fill:#4cc2ff44}.port.peer{stroke:#ffd23f;stroke-width:8;fill:#ffd23f44}.port.hit{stroke:#ff5ca8;stroke-width:8;fill:#ff5ca855}
-.dot{pointer-events:none;stroke:#000;stroke-width:2}
-.cable{fill:none;stroke:#ffd23f;stroke-width:9;pointer-events:none;stroke-linejoin:round}
-.dev{cursor:pointer}.dim{opacity:.18}
-#tip{position:fixed;display:none;pointer-events:none;background:#000e;border:1px solid var(--a);border-radius:8px;padding:8px 10px;max-width:280px;z-index:9;font-size:14px}
-h2{margin:0 0 4px;font-size:18px}.m{color:var(--m)}
-dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px}dt{color:var(--m)}dd{margin:0}
-label{display:block;margin:8px 0 2px;color:var(--m)}aside input,aside select,aside textarea{width:100%}
+:root{--bg:#eef0f2;--p:#fff;--l:#d5d9de;--t:#1f2328;--m:#646c76;--a:#0b5cad}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--t);height:100vh;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 14px;background:var(--p);border-bottom:1px solid var(--l)}
+h1{font-size:15px;font-weight:600;margin:0}
+button,input,select,textarea{font:inherit;color:var(--t);background:#fff;border:1px solid #c3c8ce;border-radius:3px;padding:5px 10px;min-height:32px}
+button{cursor:pointer}button:hover{background:#f3f5f7}button.on{background:var(--a);color:#fff;border-color:var(--a)}
+:focus-visible{outline:2px solid var(--a);outline-offset:1px}
+.sp{flex:1}#q{min-width:240px}
+main{flex:1;display:flex;min-height:0}#stage{flex:1;overflow:auto;padding:20px}
+nav,aside{background:var(--p);overflow:auto}
+nav{width:210px;border-right:1px solid var(--l);padding:10px 0}
+nav h3{margin:0 14px 6px}
+nav button{display:block;width:100%;text-align:left;border:0;border-left:3px solid transparent;border-radius:0;padding:7px 14px}
+nav button.on{background:#eaf1f9;color:var(--t);border-left-color:var(--a);font-weight:600}
+aside{width:330px;border-left:1px solid var(--l);padding:16px}
+h2{margin:0;font-size:17px;font-weight:600}h3{font-size:12px;font-weight:600;color:var(--m);margin:18px 0 4px}.m{color:var(--m)}
+dl{display:grid;grid-template-columns:96px 1fr;margin:12px 0 0}dt,dd{margin:0;padding:6px 0;border-bottom:1px solid #e8eaed}dt{color:var(--m)}
+label{display:block;margin:10px 0 2px;color:var(--m)}aside input,aside select,aside textarea{width:100%}
 .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-.li{display:block;width:100%;text-align:left;margin-top:6px}
-.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.li{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #e8eaed;border-radius:0;padding:7px 4px}.li.on{background:#eaf1f9;color:var(--t)}
+.sw{display:inline-block;width:10px;height:10px;margin-right:8px}
+@media(max-width:850px){main{flex-direction:column}nav{width:auto;display:flex;flex:none;padding:0;border:0;border-bottom:1px solid var(--l)}nav h3{display:none}nav button{width:auto;white-space:nowrap;border-left:0;border-bottom:3px solid transparent}nav button.on{border-bottom-color:var(--a)}aside{width:auto;height:38vh;border-left:0;border-top:1px solid var(--l)}}
+svg{display:block;margin:auto;user-select:none}
+.port{fill:transparent;stroke:transparent;stroke-width:5;cursor:pointer}.port:hover,.port:focus{stroke:#0b5cad;outline:none}
+.port.sel{stroke:#0b5cad;stroke-width:9;fill:#0b5cad33}.port.peer{stroke:#d9480f;stroke-width:9;fill:#d9480f33}.port.hit{stroke:#c2255c;stroke-width:9;fill:#c2255c40}
+.dot{pointer-events:none;stroke:#fff;stroke-width:3}
+.cable{fill:none;stroke-width:8;pointer-events:none;stroke-linejoin:round}
+.dev{cursor:pointer}.dim{opacity:.15}
+#tip{position:fixed;display:none;pointer-events:none;background:#fff;border:1px solid #9aa1ab;box-shadow:0 4px 12px #0002;padding:8px 10px;max-width:280px;z-index:9;font-size:13px}
 </style></head><body>
 <header>
- <nav id="tabs" class="row" style="margin:0"></nav><span class="sp"></span>
+ <h1>Armarios de red</h1><span class="sp"></span>
  <input id="q" type="search" placeholder="Buscar equipo, puerto, IP..." aria-label="Buscar">
  <button id="zo" aria-label="Alejar">−</button><button id="zi" aria-label="Acercar">+</button>
  <button id="edit">Editar</button><button id="open">Abrir</button><button id="save">Guardar</button>
  <input type="file" id="file" accept=".json" hidden>
 </header>
-<main><div id="stage"></div><aside id="side" aria-live="polite"></aside></main>
+<main><nav aria-label="Armarios"><h3>Armarios</h3><div id="tabs" style="display:contents"></div></nav><div id="stage"></div><aside id="side" aria-live="polite"></aside></main>
 <div id="tip" role="tooltip"></div>
 <script>
 const IMG=/*IMG*/{};
-const VLAN={10:['Gestión','#4cc2ff'],20:['Oficina','#5fd38d'],30:['SCADA','#ff8a3d'],40:['WiFi','#c58bff'],trunk:['Trunk','#ff5c5c'],fibra:['Fibra','#ffd23f']};
+const VLAN={10:['Gestión','#1c7ed6'],20:['Oficina','#2b8a3e'],30:['SCADA','#d9480f'],40:['WiFi','#7048e8'],trunk:['Trunk','#c92a2a'],fibra:['Fibra','#c99700']};
 /* catálogo: cada modelo define su dibujo y dónde está cada puerto */
 const grid=(names,xs,ys,w,h)=>names.map((n,i)=>({n,x:xs[i][0],y:ys[i][0],w,h}));
 function g9300(n){const bx=n==48?[102,436,771,1104]:[771,1104];const p=[];
@@ -123,17 +129,17 @@ function layout(c){
 function draw(){
  const c=data.cabs.find(c=>c.id==cab),{W,H,pos}=layout(c),st=$('#stage');
  const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,width:(zoom*100)+'%',role:'group','aria-label':c.name});
- el('rect',{x:20,y:10,width:W-40,height:H-20,rx:24,fill:'#0b0d11',stroke:'#3a4352','stroke-width':6},svg);
- if(c.kind=='rack')for(let u=1;u<=c.u;u++){const y=40+(c.u-u)*180;el('line',{x1:40,x2:W-40,y1:y,y2:y,stroke:'#1c222c','stroke-width':3},svg);el('text',{x:55,y:y+105,fill:'#667',  'font-size':44},svg).textContent=u}
- else el('rect',{x:40,y:560,width:W-80,height:90,fill:'#59616e'},svg);
+ el('rect',{x:20,y:10,width:W-40,height:H-20,rx:4,fill:'#fff',stroke:'#8b929c','stroke-width':6},svg);
+ if(c.kind=='rack')for(let u=1;u<=c.u;u++){const y=40+(c.u-u)*180;el('line',{x1:40,x2:W-40,y1:y,y2:y,stroke:'#e1e4e8','stroke-width':3},svg);el('text',{x:55,y:y+105,fill:'#8b929c','font-size':38},svg).textContent=u}
+ else el('rect',{x:40,y:560,width:W-80,height:90,fill:'#b9bfc7'},svg);
  const peer=sel&&linkOf(...sel),center={};
  c.devs.forEach(d=>{const t=CAT[d.type],p=pos[d.id],g=el('g',{transform:`translate(${p.x} ${p.y}) scale(${p.s})`},svg);
   const body=el('g',{class:'dev',tabindex:0,role:'button','aria-label':d.name+', '+t.m},g);
   if(t.img)el('image',{href:IMG[t.img],width:t.w,height:t.h},body);
-  else{el('rect',{width:t.w,height:t.h,rx:12,fill:t.ports.length?'#3b4250':'#232830'},body);el('text',{x:24,y:t.ports.length?42:t.h/2+15,fill:'#dfe3ea','font-size':34},body).textContent=d.name;
-   t.ports.forEach(q=>{el('rect',{x:q.x,y:q.y,width:q.w,height:q.h,rx:5,fill:'#0a0c0f'},body);el('text',{x:q.x+q.w/2,y:q.y+q.h+34,fill:'#ccd','font-size':26,'text-anchor':'middle'},body).textContent=q.n})}
+  else{el('rect',{width:t.w,height:t.h,rx:6,fill:t.ports.length?'#d9dde2':'#eceef1',stroke:'#8b929c','stroke-width':3},body);el('text',{x:24,y:t.ports.length?42:t.h/2+15,fill:'#1f2328','font-size':32},body).textContent=d.name;
+   t.ports.forEach(q=>{el('rect',{x:q.x,y:q.y,width:q.w,height:q.h,rx:5,fill:'#2b2f35'},body);el('text',{x:q.x+q.w/2,y:q.y+q.h+34,fill:'#3d434b','font-size':26,'text-anchor':'middle'},body).textContent=q.n})}
   body.onclick=()=>{dev=d.id;sel=null;picking=false;render()};body.onkeydown=e=>{if(e.key=='Enter')body.onclick()};
-  el('text',{x:4,y:c.kind=='din'?-24:-1,fill:'#98a2b3','font-size':c.kind=='din'?48:0},g).textContent=d.name;
+  el('text',{x:4,y:c.kind=='din'?-24:-1,fill:'#1f2328','font-size':c.kind=='din'?44:0},g).textContent=d.name;
   t.ports.forEach(q=>{const info=d.ports[q.n],lk=linkOf(d.id,q.n),is=(a)=>a&&a[0]==d.id&&a[1]==q.n;
    let cls='port';if(is(sel))cls+=' sel';else if(is(peer))cls+=' peer';else if(hits.some(is))cls+=' hit';
    const r=el('rect',{x:q.x,y:q.y,width:q.w,height:q.h,rx:6,class:cls,tabindex:0,role:'button','aria-label':`${d.name} ${q.n}: ${info?.desc||(lk?'conectado':'libre')}`},g);
