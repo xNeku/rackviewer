@@ -101,6 +101,12 @@ body.editing svg{touch-action:none}body.editing .device{cursor:grab}
 .fcable{fill:none;stroke-width:6;stroke-linecap:round;pointer-events:none;opacity:.9}
 .catd .cr{display:grid;grid-template-columns:44px 1fr 70px;gap:8px;align-items:center;margin:8px 0}.catd input[type=color]{width:40px;height:34px;padding:0;border:0;background:none}.catd input:not([type=color]){width:100%}
 .catd menu{display:flex;justify-content:flex-end;padding:0;margin:12px 0 0}
+.pick small{display:block;opacity:.6;font-size:12px;margin-top:3px;line-height:1.3}
+#pq{width:100%;margin:0 0 8px}
+.port.ped{stroke:#f2b705;stroke-width:3;fill:rgba(242,183,5,.14);cursor:move;opacity:1}.port.ped.sel{fill:rgba(242,183,5,.4)}
+.rz2{fill:#f2b705;stroke:#000;stroke-width:1.5;cursor:nwse-resize}
+.port.nu{pointer-events:none}.nux{stroke:#e03131;stroke-width:4;pointer-events:none;opacity:.8}
+.pr{display:grid;grid-template-columns:1fr auto 34px;gap:6px;align-items:center;margin:4px 0}.pr.cur input{border-color:#f2b705}.pr .chk{margin:0;font-size:13px}
 </style></head><body>
 <div id="splash" aria-label="Cargando">
  <svg viewBox="0 0 290 100" aria-hidden="true"><defs><linearGradient id="blue" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="290" y2="100"><stop offset="0" stop-color="#1c7ed6"/><stop offset=".6" stop-color="#4dabf7"/><stop offset="1" stop-color="#a5d8ff"/></linearGradient>
@@ -129,6 +135,7 @@ body.editing svg{touch-action:none}body.editing .device{cursor:grab}
 <div id="tip" role="tooltip"></div>
 <script>
 const IMG=/*IMG*/{};
+const LIB=/*LIB*/[];
 const VLAN={10:['Gestión','#1c7ed6'],20:['Oficina','#2b8a3e'],30:['SCADA','#d9480f'],40:['WiFi','#7048e8'],trunk:['Trunk','#c92a2a'],fibra:['Fibra','#c99700']};
 /* catálogo: cada modelo define su dibujo y dónde está cada puerto */
 const grid=(names,xs,ys,w,h)=>names.map((n,i)=>({n,x:xs[i][0],y:ys[i][0],w,h}));
@@ -183,10 +190,11 @@ Object.assign(CAT,{
  mc1008sp:sim('Allied Telesis AT-MC1008/SP (1000T/SFP)','MC1008/SP',420,520,cols(['1000T','SFP'],110,200,90,120))
 });
 Object.assign(CAT,{gen:{m:'Equipo genérico 1U (sin foto)',w:1800,h:170,ports:[]},gen2:{m:'Equipo genérico 2U (sin foto)',w:1800,h:340,ports:[]}});
+LIB.forEach(e=>{CAT['L_'+e.id]={m:e.m,w:e.w,h:e.h,img:'L_'+e.id,ports:e.p.map(([n,x,y,w,h])=>({n,x,y,w,h})),lib:1,u:e.u,cols:e.cols,g:e.g,t:e.t,st:e.st,v:e.v||[],al:e.al||[],slot:e.slot,mods:(e.mods||[]).map(x=>'L_'+x),nm:e.nm}});
 /* lo que hay en planta pero aún no se puede dibujar */
 const PENDING=['Switch de Tenable.ot (falta el modelo)'];
 const GROUPS=[
- ['Switches de rack',['c9500','c9300-48','c9300-24','c9300nm4g','c9300nm8x','c9200','c2960x','swanx']],
+ ['Switches de rack',['c9500','c9300-48','c9300-24','c9200','c2960x','swanx']],
  ['Switches industriales',['ie3000','ie3200','ie3300','ie4000','stratix5410']],
  ['Router y firewall',['isr4331','fpr1000']],
  ['WiFi',['c9800','c9800lc']],
@@ -194,10 +202,20 @@ const GROUPS=[
  ['Fibra y parcheo',['fo96','fo48c','cajafo','patch']],
  ['Alimentación',['ats','sai','regleta','fuente']],
  ['Otros',['gen','gen2']]];
-let openGroup='';
-const picker=()=>{const sec=(g,body,n)=>`<details class="cat" data-g="${g}"${openGroup==g?' open':''}><summary>${g}<span>${n}</span></summary>${body}</details>`;
- return GROUPS.map(([g,ks])=>sec(g,ks.map(k=>`<button type="button" class="pick" data-t="${k}">${CAT[k].img?`<i style="background-image:url(${IMG[CAT[k].img]})"></i>`:''}<b>${CAT[k].m}</b></button>`).join(''),ks.length)).join('')+
- sec('Pendientes',PENDING.map(n=>`<button type="button" class="pick" disabled><b>${n}</b></button>`).join(''),PENDING.length)};
+let openGroup='',pq='';
+const LIBG=['Catalyst 9200','Catalyst 9300','Catalyst 9350','Catalyst 9400','Catalyst 9500','Catalyst 9600','Módulos de red (NM)','Industrial IE 3x00','Módulos IE 3x00','Firepower','Catalyst 2960','Fuentes y ventiladores','Otros'];
+const nz=x=>String(x).toLowerCase().replace(/[^a-z0-9]/g,'');
+const pbtn=k=>{const t=CAT[k],note=t.lib?[t.v.length?'También vale para '+t.v.join(', '):'',t.al.length?'Equivale a '+t.al.join(', '):'',t.t||'',t.st=='rev'?'Puertos por revisar':''].filter(Boolean).join(' · '):'';
+ return `<button type="button" class="pick" data-t="${k}">${t.img?`<i style="background-image:url(${IMG[t.img]})"></i>`:''}<b>${esc(t.m)}</b>${note?`<small>${esc(note)}</small>`:''}</button>`};
+const allKeys=()=>[...GROUPS.flatMap(g=>g[1]),...LIBG.flatMap(g=>Object.keys(CAT).filter(k=>CAT[k].lib&&CAT[k].g==g))];
+function plist(){const q=nz(pq);
+ if(q){const ks=allKeys().filter(k=>{const t=CAT[k];return nz([t.m,t.t||'',(t.v||[]).join(' '),(t.al||[]).join(' '),t.g||'',t.tag||''].join(' ')).includes(q)});
+  return ks.length?`<p class="m">${ks.length} resultado${ks.length>1?'s':''}</p>`+ks.slice(0,60).map(pbtn).join('')+(ks.length>60?'<p class="m">Hay más: afina la búsqueda.</p>':''):'<p class="m">Nada con ese nombre. Prueba solo con el número (9300, 3300…).</p>'}
+ const sec=(g,body,n)=>`<details class="cat" data-g="${g}"${openGroup==g?' open':''}><summary>${g}<span>${n}</span></summary>${body}</details>`;
+ const libs=LIBG.map(g=>[g,Object.keys(CAT).filter(k=>CAT[k].lib&&CAT[k].g==g)]).filter(x=>x[1].length);
+ return [...GROUPS,...libs].map(([g,ks])=>sec(g,ks.map(pbtn).join(''),ks.length)).join('')+
+ sec('Pendientes',PENDING.map(n=>`<button type="button" class="pick" disabled><b>${n}</b></button>`).join(''),PENDING.length)}
+const picker=()=>`<input id="pq" type="search" placeholder="Buscar: 9300, IE-3300, NM-8X…" value="${esc(pq)}" aria-label="Buscar componente"><div id="plist">${plist()}</div>`;
 /* datos de ejemplo, todo inventado */
 function demo(){
  const d=(id,type,name,o={})=>({id,type,name,ip:'',notes:'',ports:{},...o});
@@ -258,8 +276,8 @@ function anexoLinks(data,L,set){
 /* rejilla: 12 columnas de ancho, filas de 1U */
 const CW=150,RH=180,X0=120,Y0=40,COLS=12;
 const full=t=>CAT[t].w>1000;
-const widthFor=(t,h)=>full(t)?COLS:Math.min(COLS,Math.ceil((h*RH-52)*CAT[t].w/CAT[t].h/CW));
-const defH=t=>full(t)?Math.round(CAT[t].h/170)||1:2;
+const widthFor=(t,h)=>full(t)?COLS:CAT[t].lib?Math.min(COLS,Math.max(1,Math.ceil(CAT[t].cols*h/CAT[t].u))):Math.min(COLS,Math.ceil((h*RH-52)*CAT[t].w/CAT[t].h/CW));
+const defH=t=>CAT[t].lib?CAT[t].u:full(t)?Math.round(CAT[t].h/170)||1:2;
 const overlap=(a,b,u,x)=>x<b.x+b.w&&x+a.w>b.x&&u<b.u+b.h&&u+a.h>b.u;
 const fits=(c,d,u,x)=>u>=1&&u+d.h-1<=c.u&&x>=0&&x+d.w<=COLS&&c.devs.every(o=>o==d||!o.u||!overlap(d,o,u,x));
 /* las filas nuevas entran por abajo: nada de lo que ya hay cambia de número */
@@ -270,8 +288,10 @@ function fixup(j){j.v=2;j.cats=(Array.isArray(j.cats)?j.cats:[]).filter(k=>k&&ty
   if(!CAT[d.type]){d.orig=String(d.type);d.type='gen'}d.name=String(d.name??'Equipo');
   if(!d.ports||typeof d.ports!='object'||Array.isArray(d.ports))d.ports={};
   Object.values(d.ports).forEach(i=>{if(i&&typeof i=='object'&&i.cat&&!j.cats.some(k=>k.id==i.cat))delete i.cat});
+  if(d.nm&&!(CAT[d.type].mods||[]).includes(d.nm))delete d.nm;if(!CAT[d.type].slot)delete d.nm;
+  if(d.pl){if(Array.isArray(d.pl)){const sn=new Set();d.pl=d.pl.filter(q=>q&&typeof q.n=='string'&&q.n&&!sn.has(q.n)&&sn.add(q.n)&&[q.x,q.y,q.w,q.h].every(v=>typeof v=='number'&&isFinite(v))).slice(0,600).map(q=>({n:q.n.slice(0,60),x:q.x,y:q.y,w:Math.max(4,q.w),h:Math.max(4,q.h),...(q.nu?{nu:1}:{})}))}else delete d.pl}
   d.complex=!!d.complex;
-  if(Array.isArray(d.extra)){const seen=new Set(CAT[d.type].ports.map(q=>q.n));d.extra=d.extra.filter(e=>e&&typeof e.n=='string'&&e.n&&!seen.has(e.n)&&seen.add(e.n)).slice(0,500).map(e=>({n:e.n.slice(0,60),k:e.k=='boca'?'boca':'puerto'}))}else d.extra=[]})})}
+  if(Array.isArray(d.extra)){const seen=new Set(gp(d).map(q=>q.n));d.extra=d.extra.filter(e=>e&&typeof e.n=='string'&&e.n&&!seen.has(e.n)&&seen.add(e.n)).slice(0,500).map(e=>({n:e.n.slice(0,60),k:e.k=='boca'?'boca':'puerto'}))}else d.extra=[]})})}
 function normalize(j){fixup(j);j.ext=(Array.isArray(j.ext)?j.ext:[]).filter(e=>e&&typeof e.id=='string'&&typeof e.name=='string').map(e=>({id:e.id,name:e.name,ip:String(e.ip??''),kind:String(e.kind??''),notes:String(e.notes??'')}));
  j.links=(Array.isArray(j.links)?j.links:[]).filter(l=>Array.isArray(l)&&l.length==4&&[l[0],l[2]].every(i=>j.ext.some(e=>e.id==i)||j.cabs.some(c=>c.devs.some(d=>d.id==i))));
 j.cabs.forEach(c=>{c.stickers=(Array.isArray(c.stickers)?c.stickers:[]).filter(k=>k&&typeof k.text=='string'&&/^#[0-9a-f]{6}$/i.test(k.color)&&Number.isFinite(k.x)&&Number.isFinite(k.y)&&(k.text||ICONS[k.icon]));c.stickers.forEach(k=>{k.s=Math.max(.3,Math.min(8,+k.s||1));if(!ICONS[k.icon])delete k.icon})});j.vlans=j.vlans&&typeof j.vlans=='object'&&!Array.isArray(j.vlans)?j.vlans:{};j.folders=Array.isArray(j.folders)?j.folders:[];j.cabs.forEach(c=>{c.u=c.u||12;
@@ -307,7 +327,14 @@ const MODE={SM:['Monomodo','#4dabf7'],MM:['Multimodo','#22d3c5']},CONN={LC:'LC',
 const fiber=(d,p)=>{if(!CAT[d.type].fib)return null;const i=d.ports[p]||{};return{mode:MODE[i.fmode]?i.fmode:MODE[d.fmode]?d.fmode:'SM',conn:CONN[i.conn]?i.conn:CONN[d.conn]?d.conn:CAT[d.type].conn||'LC'}};
 const fiberText=f=>MODE[f.mode][0]+' · '+CONN[f.conn];
 const mixed=ch=>new Set(ch.map(([a,b])=>{const x=find(a);return x&&fiber(x.d,b)?.mode}).filter(Boolean)).size>1;
-const portsOf=d=>[...CAT[d.type].ports,...(d.extra||[]).map(e=>({n:e.n,k:e.k,extra:1}))];
+const nmRect=d=>{const t=CAT[d.type],m=CAT[d.nm];if(!t.slot||!m)return null;const h=.965*t.h,w=h*m.w/m.h;return{x:.9565*t.w-w,y:.012*t.h,w,h,m}};
+const gp=d=>{if(d.pl)return d.pl;const t=CAT[d.type],r=nmRect(d);return r?[...t.ports,...r.m.ports.map(q=>({n:q.n,x:r.x+q.x*r.w/r.m.w,y:r.y+q.y*r.h/r.m.h,w:q.w*r.w/r.m.w,h:q.h*r.h/r.m.h,mod:1}))]:t.ports};
+const ensurePl=d=>{if(!d.pl)d.pl=gp(d).map(q=>({n:q.n,x:Math.round(q.x),y:Math.round(q.y),w:Math.round(q.w),h:Math.round(q.h)}));return d.pl};
+function devImg(g,d,t){el('image',{href:IMG[t.img],width:t.w,height:t.h},g);
+ if(t.slot){const r=nmRect(d);if(r)el('image',{href:IMG[r.m.img],x:r.x,y:r.y,width:r.w,height:r.h},g);
+  else{const h=.965*t.h,w=h*1.8;el('rect',{x:.9565*t.w-w,y:.012*t.h,width:w,height:h,rx:6,class:'plate'},g);el('text',{x:.9565*t.w-w/2,y:.012*t.h+h/2,'text-anchor':'middle',class:'plbl din'},g).textContent='Hueco NM'}}}
+const nextName=(l)=>{const n=l.at(-1)?.n||'';const m=n.match(/^(.*?)(\d+)$/);if(m){let k=+m[2]+1,nn;while(l.some(q=>q.n==m[1]+k))k++;return m[1]+k}return 'P'+(l.length+1)};
+const portsOf=d=>[...gp(d),...(d.extra||[]).map(e=>({n:e.n,k:e.k,extra:1}))];
 const catOf=(d,p)=>data.cats.find(k=>k.id==d.ports[p]?.cat);
 const trunc=(v,n)=>{v=String(v??'');return v.length>n?v.slice(0,n-1)+'…':v};
 function newCat(name){const ex=data.cats.find(k=>k.name.toLowerCase()==name.toLowerCase());if(ex)return ex.id;
@@ -345,8 +372,8 @@ function connector(g,x,y,f){const a={class:'jack',stroke:MODE[f.mode][1]};
 function faceplate(g,d,t){
  el('rect',{width:t.w,height:t.h,rx:6,class:'plate'},g);
  t.cas?.forEach(([y,h])=>{for(let k=0;k<4;k++)el('rect',{x:40+k*432,y:y,width:420,height:h,rx:6,fill:'none',stroke:'var(--t)','stroke-opacity':.3,'stroke-width':2},g)});
- el('text',{x:24,y:t.ports.length?34:t.h/2+12,class:'ptxt'},g).textContent=t.w>1000?d.name+(t.fib?'  ·  '+(d.fmode||'SM')+' '+(d.conn||t.conn||'LC'):t.sim?'  ·  '+t.tag+' (simulado)':'')+(d.complex&&d.extra?.length?'  ·  +'+d.extra.length+' en Focus':''):(t.tag||(d.type=='fuente'?'24 V':d.fmode||'SM'));
- t.ports.forEach(q=>{el('rect',{x:q.x,y:q.y,width:q.w,height:q.h,rx:5,class:'hole'},g);
+ el('text',{x:24,y:gp(d).length?34:t.h/2+12,class:'ptxt'},g).textContent=t.w>1000?d.name+(t.fib?'  ·  '+(d.fmode||'SM')+' '+(d.conn||t.conn||'LC'):t.sim?'  ·  '+t.tag+' (simulado)':'')+(d.complex&&d.extra?.length?'  ·  +'+d.extra.length+' en Focus':''):(t.tag||(d.type=='fuente'?'24 V':d.fmode||'SM'));
+ gp(d).forEach(q=>{el('rect',{x:q.x,y:q.y,width:q.w,height:q.h,rx:5,class:'hole'},g);
   const f=fiber(d,q.n);if(f&&(d.ports[q.n]||linkOf(d.id,q.n)))[.24,.76].forEach(k=>connector(g,q.x+q.w/2,q.y+q.h*k,f));
   if(t.w>1000||t.sim)el('text',{x:q.x+q.w/2,y:q.y+q.h+(t.cas?22:t.w>1000?34:19),class:'plbl'+(t.w>1000&&!t.cas?'':' din'),'text-anchor':'middle'},g).textContent=q.l||q.n})}
 
@@ -363,23 +390,32 @@ function draw(){if(focus){if(find(focus))return drawFocus();focus=null}
  const onRoute=sel?route(...sel).map(key):[],center={};
  c.devs.forEach(d=>{const t=CAT[d.type],p=geo(c,d),wrap=el('g',{class:'device'},svg),g=el('g',{transform:`translate(${p.x} ${p.y}) scale(${p.s})`},wrap);
   const body=el('g',{class:'dev',tabindex:0,role:'button','aria-label':d.name+', '+t.m},g);
-  if(t.img)el('image',{href:IMG[t.img],width:t.w,height:t.h},body);else faceplate(body,d,t);
+  if(t.img)devImg(body,d,t);else faceplate(body,d,t);
   body.onclick=()=>{dev=d.id;sel=null;picking=false;render()};
   body.onkeydown=e=>{const k={ArrowUp:[1,0],ArrowDown:[-1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]}[e.key];
    if(e.key=='Enter')body.onclick();else if(k&&editing){e.preventDefault();move(c,d,d.u+k[0],d.x+k[1]);$(`[aria-label="${CSS.escape(d.name+', '+t.m)}"]`)?.focus()}};
-  if(editing)wrap.onpointerdown=e=>drag(e,c,d,svg);
+  if(editing&&pedit!=d.id)wrap.onpointerdown=e=>drag(e,c,d,svg);
   if(!full(d.type))el('text',{x:p.b.x+p.b.W/2,y:p.b.y+p.b.H-8,'text-anchor':'middle',class:'name'},wrap).textContent=d.name;
-  t.ports.forEach(q=>{const info=d.ports[q.n],lk=linkOf(d.id,q.n),is=a=>a&&a[0]==d.id&&a[1]==q.n;
-   let cls='port';if(is(sel))cls+=' sel';else if(onRoute.includes(d.id+'|'+q.n))cls+=' peer';else if(hits.some(is))cls+=' hit';
+  gp(d).forEach(q=>{const info=d.ports[q.n],lk=linkOf(d.id,q.n),is=a=>a&&a[0]==d.id&&a[1]==q.n,pe=pedit==d.id;
+   let cls='port';if(pe)cls+=' ped'+(pedSel==q.n?' sel':'');else if(is(sel))cls+=' sel';else if(onRoute.includes(d.id+'|'+q.n))cls+=' peer';else if(hits.some(is))cls+=' hit';
    const r=el('rect',{x:q.x,y:q.y,width:q.w,height:q.h,rx:8,class:cls,tabindex:0,role:'button','aria-label':`${d.name} ${q.n}: ${info?.desc||(lk?'conectado':'libre')}`},g);
    if(info||lk){const dot=el('circle',{cx:q.x+q.w/2,cy:q.y+q.h/2,r:t.fib?10:12,fill:vl(info?.vlan)[1],class:'dot'},g);if(vf&&String(info?.vlan)!=vf)dot.classList.add('dim')}
    center[d.id+'|'+q.n]=[p.x+(q.x+q.w/2)*p.s,p.y+(q.y+q.h/2)*p.s];
    r.onmouseenter=r.onfocus=()=>{tip(r,d,q.n);if(!sel)cable(svg,center,[d.id,q.n])};
    r.onmouseleave=r.onblur=()=>{$('#tip').style.display='none';if(!sel)svg.querySelector('.cables')?.remove()};
+   if(q.nu){cls+=' nu';r.setAttribute('class',cls);el('path',{d:`M${q.x+4} ${q.y+4}L${q.x+q.w-4} ${q.y+q.h-4}M${q.x+q.w-4} ${q.y+4}L${q.x+4} ${q.y+q.h-4}`,class:'nux'},g)}
+   if(pe){r.onpointerdown=e=>portDrag(e,p,d,q,'m');const h=el('circle',{cx:q.x+q.w,cy:q.y+q.h,r:Math.max(8,Math.min(q.w,q.h)*.22),class:'rz2'},g);h.onpointerdown=e=>portDrag(e,p,d,q,'r');r.onclick=()=>{pedSel=q.n;draw();side()};return}
    r.onclick=()=>pick(d.id,q.n);r.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();pick(d.id,q.n)}};
   })});
  st.replaceChildren(svg);if(sel)cable(svg,center,sel);stickers(c,svg)}
 
+let pedit=null,pedSel=null;
+function portDrag(e,p,d,q,mode){e.preventDefault();e.stopPropagation();const t=CAT[d.type];pedSel=q.n;
+ const cv=ev=>{const s=$('#stage svg'),pt=s.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const r=pt.matrixTransform(s.getScreenCTM().inverse());return[(r.x-p.x)/p.s,(r.y-p.y)/p.s]};
+ const [sx,sy]=cv(e),ox=q.x,oy=q.y,ow=q.w,oh=q.h;let moved=false;
+ const mv=ev=>{const [x,y]=cv(ev);moved=true;if(mode=='r'){q.w=Math.max(10,Math.round(ow+x-sx));q.h=Math.max(10,Math.round(oh+y-sy))}else{q.x=Math.round(Math.min(t.w-q.w,Math.max(0,ox+x-sx)));q.y=Math.round(Math.min(t.h-q.h,Math.max(0,oy+y-sy)))}draw()};
+ const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(moved)touch();side()};
+ addEventListener('pointermove',mv);addEventListener('pointerup',up)}
 /* modo Focus: un solo equipo, con todos sus cables llegando desde fuera */
 function ends(d,p){const ch=route(d.id,p),i=ch.findIndex(n=>n[0]==d.id&&n[1]==p),out=[],L=ch.slice(0,i),R=ch.slice(i+1);
  if(L.length)out.push({end:L[0],via:L.slice(1)});if(R.length)out.push({end:R.at(-1),via:R.slice(0,-1)});return out}
@@ -392,7 +428,7 @@ function drawFocus(){const {d,c}=find(focus),t=CAT[d.type],st=$('#stage');
  const y0=stripH(bocas.length)+(bocas.length?30:0),y1=y0+fh+(puertos.length?30:0),BH=y1+stripH(puertos.length);
  const slots=[],cell=(list,top,dir)=>list.forEach((e,i)=>slots.push({n:e.n,x:BX+(i%NC)*CP+6,y:top+48+Math.floor(i/NC)*RP,w:CP-12,h:64,dir,extra:1}));
  cell(bocas,0,'up');cell(puertos,y1,'down');
- t.ports.forEach(q=>slots.push({n:q.n,x:fx+q.x*sc,y:y0+q.y*sc,w:q.w*sc,h:q.h*sc,dir:q.y+q.h/2<t.h/2?'up':'down'}));
+ gp(d).forEach(q=>slots.push({n:q.n,x:fx+q.x*sc,y:y0+q.y*sc,w:q.w*sc,h:q.h*sc,dir:q.y+q.h/2<t.h/2?'up':'down'}));
  const cabs=[];slots.forEach(sl=>{if(fhide.has(catOf(d,sl.n)?.id||'_'))return;ends(d,sl.n).forEach(en=>cabs.push({sl,...en}))});
  const lanes=dir=>{const L=[];cabs.filter(k=>k.sl.dir==dir).sort((a,b)=>a.sl.x-b.sl.x).forEach(k=>{const px=k.sl.x+k.sl.w/2;k.lx=Math.max(20,Math.min(W-20-LW,px-LW/2));k.cx=Math.max(k.lx+16,Math.min(k.lx+LW-16,px));
    let r=0;for(;r<=L.length;r++){const placed=L.filter(o=>o.lane==r),near=L.filter(o=>o.lane<r),far=L.filter(o=>o.lane>r);
@@ -536,7 +572,9 @@ function tip(r,d,p){const i=d.ports[p],ch=route(d.id,p),f=fiber(d,p),t=$('#tip')
  t.style.display='block';const b=r.getBoundingClientRect();
  t.style.left=Math.max(4,Math.min(b.left,innerWidth-t.offsetWidth-8))+'px';t.style.top=Math.max(4,b.bottom+t.offsetHeight+10<innerHeight?b.bottom+8:b.top-t.offsetHeight-8)+'px'}
 
+const isNu=(id,p)=>{const x=find(id);return !!x&&gp(x.d).some(q=>q.n==p&&q.nu)};
 function pick(id,p){$('#tip').style.display='none';
+ if(isNu(id,p)){note('Ese puerto está marcado como no usable');return}
  if(picking&&sel){if(id!=sel[0]||p!=sel[1])connect(sel,[id,p]);picking=false;cab=find(sel[0]).c.id}
  else{sel=[id,p];dev=id}render()}
 function unlink(id,p,to){data.links=data.links.filter(l=>{const a=l[0]==id&&l[1]==p,b=l[2]==id&&l[3]==p;if(!a&&!b)return true;
@@ -549,6 +587,10 @@ function connect(a,b){if(linksOf(...a).some(n=>key(n)==key(b)))return;
 function goto(id,p){focus=null;if(isExt(id)){sel=null;dev=id;picking=false;render();return}cab=find(id).c.id;sel=p?[id,p]:null;dev=id;render();$('#stage .sel')?.scrollIntoView({block:'center',inline:'center'})}
 
 const lform=()=>`<details class="lfd"><summary>Elegir destino de una lista</summary><label for="lc">Armario</label><select id="lc">${data.cabs.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select><label for="ld">Equipo</label><select id="ld"></select><label for="lp">Puerto o boca</label><select id="lp"></select><div class="row"><button id="lgo">Conectar</button></div></details>`;
+const nmform=d=>{const t=CAT[d.type];if(!t.slot)return'';return `<label for="nmsel">Módulo de red (a la derecha)</label><select id="nmsel"><option value="">Sin módulo (hueco vacío)</option>${t.mods.map(k=>`<option value="${esc(k)}" ${d.nm==k?'selected':''}>${esc(CAT[k].m)}</option>`).join('')}</select>`};
+const pform=d=>{const on=pedit==d.id,l=on?gp(d):[];return `<div class="row"><button id="pedbtn" class="${on?'on':''}">${on?'Terminar edición de puertos':'Editar puertos en la imagen'}</button></div>`+(on?`<p class="m">Arrastra un puerto para moverlo; el punto de la esquina cambia su tamaño. Aquí puedes renombrarlos, marcarlos como no usables o quitarlos.</p>
+ ${l.map((q,i)=>`<div class="pr${pedSel==q.n?' cur':''}"><input data-pn="${i}" value="${esc(q.n)}" maxlength="60" aria-label="Nombre del puerto"><label class="chk"><input type="checkbox" data-pu="${i}" ${q.nu?'checked':''}> no usable</label><button data-pd="${i}" aria-label="Quitar ${esc(q.n)}">✕</button></div>`).join('')}
+ <div class="row"><button id="padd">+ Añadir puerto</button>${d.pl&&!d.complex?'':''}<button id="prst">Restaurar los del catálogo</button></div>`:'')};
 const cxform=d=>`<label class="chk"><input type="checkbox" id="cx" ${d.complex?'checked':''}> Equipo complejo (muchas conexiones)</label>`+(d.complex||d.extra?.length?`<p class="m">Boca = conector físico. Puerto = interfaz lógica (port-channel, gestión…). Se ven en el modo Focus.</p>
  ${(d.extra||[]).map((e,i)=>`<div class="xr"><input data-xn="${i}" value="${esc(e.n)}" aria-label="Nombre" maxlength="60"><select data-xk="${i}" aria-label="Tipo"><option value="boca" ${e.k=='boca'?'selected':''}>Boca</option><option value="puerto" ${e.k!='boca'?'selected':''}>Puerto</option></select><button data-xd="${i}" aria-label="Quitar ${esc(e.n)}">✕</button></div>`).join('')}
  <label for="xnames">Añadir (uno por línea; rango: Te1/0/1-24)</label><textarea id="xnames" rows="3"></textarea><div class="row"><select id="xkind"><option value="boca">Boca</option><option value="puerto">Puerto</option></select><button id="xaddp">Añadir</button></div>`:'');
@@ -593,12 +635,23 @@ function side(){const s=$('#side');
    $('#edel').onclick=async()=>{if(!await ask('¿Seguro que quieres borrar «'+e.name+'»? Se quitan sus '+peers.length+' conexiones.'))return;data.ext=data.ext.filter(x=>x!=e);data.links=data.links.filter(l=>l[0]!=e.id&&l[2]!=e.id);dev=null;touch();render()}}
  }else if(dev&&find(dev)){const {d,c}=find(dev),t=CAT[d.type],n=used(d);
   s.innerHTML=`<h2>${esc(d.name)}</h2><div class="m">${t.m} · ${esc(c.name)}</div><div class="row"><button id="fbtn" class="on">Ver en modo Focus</button></div>`+(editing?
-   `<label for="nm">Nombre</label><input id="nm" value="${esc(d.name)}"><label for="ip">IP de gestión</label><input id="ip" value="${esc(d.ip)}"><label for="nt">Notas</label><textarea id="nt">${esc(d.notes)}</textarea>`+(t.fib?`<label for="dfm">Tipo de fibra</label><select id="dfm">${Object.entries(MODE).map(([k,v])=>`<option value="${k}" ${(d.fmode||'SM')==k?'selected':''}>${v[0]}</option>`).join('')}</select><label for="dfc">Conector</label><select id="dfc">${Object.entries(CONN).map(([k,v])=>`<option value="${k}" ${(d.conn||t.conn||'LC')==k?'selected':''}>${v}</option>`).join('')}</select>`:'')+cxform(d)+`
+   `<label for="nm">Nombre</label><input id="nm" value="${esc(d.name)}"><label for="ip">IP de gestión</label><input id="ip" value="${esc(d.ip)}"><label for="nt">Notas</label><textarea id="nt">${esc(d.notes)}</textarea>`+(t.fib?`<label for="dfm">Tipo de fibra</label><select id="dfm">${Object.entries(MODE).map(([k,v])=>`<option value="${k}" ${(d.fmode||'SM')==k?'selected':''}>${v[0]}</option>`).join('')}</select><label for="dfc">Conector</label><select id="dfc">${Object.entries(CONN).map(([k,v])=>`<option value="${k}" ${(d.conn||t.conn||'LC')==k?'selected':''}>${v}</option>`).join('')}</select>`:'')+nmform(d)+pform(d)+cxform(d)+`
     <div class="row"><span class="m">Mover</span><button data-mv="0,-1" aria-label="Izquierda">←</button><button data-mv="1,0" aria-label="Subir">↑</button><button data-mv="-1,0" aria-label="Bajar">↓</button><button data-mv="0,1" aria-label="Derecha">→</button></div>
     <div class="row"><span class="m">Alto ${d.h}U</span><button id="hm">−</button><button id="hp">+</button><button id="del">Quitar equipo</button></div>
     <label for="cli">Pegar salida de "show interface status"</label><textarea id="cli" rows="4" placeholder="Gi1/0/1   PC oficina   connected   20"></textarea><div class="row"><button id="imp">Importar puertos</button></div>`:
    `<dl><dt>IP</dt><dd>${esc(d.ip||'—')}</dd><dt>Puertos</dt><dd>${portsOf(d).length?n+' en uso · '+(portsOf(d).length-n)+' libres':'—'}</dd><dt>Notas</dt><dd>${esc(d.notes||'—')}</dd></dl>`+
    portsOf(d).filter(q=>d.ports[q.n]).map(q=>`<button class="li" data-go="${d.id}|${q.n}"><span class="sw" style="background:${vl(d.ports[q.n].vlan)[1]}"></span>${q.n} · ${esc(d.ports[q.n].desc)}</button>`).join(''));
+  if(editing){const nsel=$('#nmsel');if(nsel)nsel.onchange=async e=>{const v=e.target.value;if(d.pl&&!await ask('Este equipo tiene los puertos editados a mano. Cambiar el módulo los restaura a los del catálogo. ¿Seguir?')){e.target.value=d.nm||'';return}
+    const old=new Set(gp(d).map(q=>q.n));if(v)d.nm=v;else delete d.nm;delete d.pl;const now=new Set(gp(d).map(q=>q.n));
+    old.forEach(n=>{if(!now.has(n)&&!(d.extra||[]).some(x=>x.n==n)){unlink(d.id,n);delete d.ports[n]}});pedit=null;touch();render()};
+   $('#pedbtn').onclick=()=>{if(pedit==d.id){pedit=null;pedSel=null}else{pedit=d.id;ensurePl(d);touch()}render()};
+   if(pedit==d.id){
+    s.querySelectorAll('[data-pn]').forEach(i=>{i.onfocus=()=>{pedSel=ensurePl(d)[+i.dataset.pn].n;draw()};i.onchange=ev=>{const k=+i.dataset.pn,l=ensurePl(d),nn=ev.target.value.trim();if(!nn||portsOf(d).some((q,j)=>q.n==nn&&q!=l[k])){ev.target.value=l[k].n;return note('Ese nombre está vacío o ya existe en este equipo')}renamePort(d,l[k].n,nn);l[k].n=nn;pedSel=nn;touch();render()}});
+    s.querySelectorAll('[data-pu]').forEach(i=>i.onchange=ev=>{const q=ensurePl(d)[+i.dataset.pu];if(ev.target.checked){q.nu=1;unlink(d.id,q.n);delete d.ports[q.n]}else delete q.nu;touch();render()});
+    s.querySelectorAll('[data-pd]').forEach(b=>b.onclick=async()=>{const l=ensurePl(d),q=l[+b.dataset.pd],n=linksOf(d.id,q.n).length;if(n&&!await ask('«'+q.n+'» tiene '+n+' conexión(es). ¿Quitarlo igualmente?'))return;unlink(d.id,q.n);delete d.ports[q.n];l.splice(+b.dataset.pd,1);touch();render()});
+    $('#padd').onclick=()=>{const l=ensurePl(d),t2=CAT[d.type],ws=l.map(q=>q.w).sort((a,b)=>a-b),hs=l.map(q=>q.h).sort((a,b)=>a-b),w=ws[ws.length>>1]||Math.round(t2.w*.04),h=hs[hs.length>>1]||Math.round(t2.h*.25);
+     const q={n:nextName(l),x:Math.round(t2.w/2-w/2),y:Math.round(t2.h/2-h/2),w,h};l.push(q);pedSel=q.n;touch();render()};
+    $('#prst').onclick=async()=>{if(!await ask('¿Restaurar los puertos del catálogo? Se pierden los cambios hechos a mano en este equipo.'))return;const keep=new Set(gp({...d,pl:null}).map(q=>q.n));gp(d).forEach(q=>{if(!keep.has(q.n)){unlink(d.id,q.n);delete d.ports[q.n]}});delete d.pl;pedit=null;touch();render()}}}
   $('#fbtn').onclick=()=>{focus=d.id;sel=null;dev=d.id;cab=c.id;picking=false;render()};
   if(editing){$('#cx').onchange=e=>{d.complex=e.target.checked;touch();render()};
    s.querySelectorAll('[data-xn]').forEach(i=>i.onchange=ev=>{const k=+i.dataset.xn,nn=ev.target.value.trim();if(!nn||portsOf(d).some(q=>q.n==nn)){ev.target.value=d.extra[k].n;return note('Ese nombre está vacío o ya existe en este equipo')}renamePort(d,d.extra[k].n,nn);d.extra[k].n=nn;touch();render()});
@@ -617,14 +670,16 @@ function side(){const s=$('#side');
    $('#hm').onclick=()=>size(-1);$('#hp').onclick=()=>size(1);
    $('#imp').onclick=()=>{let ok=0;for(const line of $('#cli').value.split('\n')){
      const m=line.trim().match(/^((?:Gi|Te|Fa|Fo)[\d\/]+)\s+(.*?)\s*(connected|notconnect|disabled|err-disabled)\s+(\d+|trunk|routed)/);
-     if(!m||!t.ports.some(q=>q.n==m[1]))continue;if(m[3]=='connected'||m[2])d.ports[m[1]]={vlan:isNaN(m[4])?m[4]:+m[4],desc:m[2]};ok++}
+     if(!m||!gp(d).some(q=>q.n==m[1]))continue;if(m[3]=='connected'||m[2])d.ports[m[1]]={vlan:isNaN(m[4])?m[4]:+m[4],desc:m[2]};ok++}
     touch();render();note(ok+' puertos reconocidos')}}
  }else{const c=data.cabs.find(c=>c.id==cab);
   s.innerHTML=editing?`<h2>${esc(c.name)}</h2><p class="m">Arrastra un equipo para moverlo. Si lo sueltas sobre otro igual, se intercambian.</p><h3 class="addh">Añadir equipo</h3>${picker()}
     <div class="row"><span class="m">${c.u} filas (se añaden abajo)</span><button id="rm">−</button><button id="rp">+</button></div><div class="row"><button id="delcab">Borrar este armario</button></div>`:'';
-  if(editing){s.querySelectorAll('.cat').forEach(x=>x.ontoggle=()=>{if(x.open)openGroup=x.dataset.g;else if(openGroup==x.dataset.g)openGroup=''});
-  s.querySelectorAll('.pick[data-t]').forEach(x=>x.onclick=()=>{const type=x.dataset.t;const h=defH(type),d={id:'d'+Date.now(),type,name:'NUEVO',ip:'',notes:'',ports:{},h,w:widthFor(type,h),u:0,x:0};
-     c.devs.push(d);place(c,d);dev=d.id;touch();render()});
+  if(editing){
+  const bindPicks=()=>{s.querySelectorAll('.cat').forEach(x=>x.ontoggle=()=>{if(x.open)openGroup=x.dataset.g;else if(openGroup==x.dataset.g)openGroup=''});
+   s.querySelectorAll('.pick[data-t]').forEach(x=>x.onclick=()=>{const type=x.dataset.t;const h=defH(type),d={id:'d'+Date.now(),type,name:'NUEVO',ip:'',notes:'',ports:{},h,w:widthFor(type,h),u:0,x:0};
+     c.devs.push(d);place(c,d);dev=d.id;touch();render()})};
+  bindPicks();$('#pq').oninput=e=>{pq=e.target.value;$('#plist').innerHTML=plist();bindPicks()};
    $('#rp').onclick=()=>{addRow(c);touch();render()};$('#rm').onclick=()=>{if(c.u>1&&c.devs.every(d=>d.u>1)){c.devs.forEach(d=>d.u--);(c.stickers||[]).forEach(k=>{if(!k.dev)k.y-=RH});c.u--;touch();render()}else note('Primero libera la fila de abajo')};
    $('#delcab').onclick=()=>delCab(c);}}
  if(sel||dev){const b=document.createElement('button');b.className='li';b.textContent=focus?(sel?'← Volver al equipo':'← Salir de Focus'):'← Volver al armario';b.onclick=()=>{picking=false;if(focus){if(sel){sel=null;dev=focus}else{focus=null;dev=null}}else sel=dev=null;render()};s.appendChild(b)}

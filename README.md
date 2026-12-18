@@ -33,3 +33,11 @@ Paneles de fibra 96 (2x4 casillas) y 48 (1x4); conexiones a elementos externos (
 - **Equipo complejo**: añade bocas (conector físico) y puertos (interfaces lógicas) con el nombre que quieras (uno por línea, o rango `Te1/0/1-24`). También hay «Equipo genérico sin foto».
 - **Tipos de conexión**: se crean y se asignan por puerto; en Focus se filtran con casillas.
 - El json sigue cargando aunque falten los campos nuevos o vengan mal.
+
+## Biblioteca de componentes, módulos NM y editor de puertos
+
+- `src/lib.json` + `src/limg/*.webp`: 200 componentes sacados de los stencils de Visio de Cisco (imágenes WebP embebidas en base64 en el HTML final). Puertos y nombres contrastados con devicetype-library; `st`: `ok` (nº de puertos = yaml), `rev` (revisar), `sin` (sin puertos).
+- Buscador en el panel «Añadir equipo»: por modelo, descripción y equivalencias (9300 ↔ 9350).
+- Módulo de red (NM) acoplable a la derecha de los switches con ranura (9200, 9300, 9300X, 9350); puertos del módulo con nombre `Te1/1/n`.
+- «Editar puertos en la imagen»: mover, redimensionar, añadir, renombrar, quitar y marcar «no usable». Se guarda en `d.pl` (y `d.nm` para el módulo) en el JSON.
+- Regenerar: `python3 -I src/build.py`.
