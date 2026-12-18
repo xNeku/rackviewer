@@ -91,6 +91,16 @@ body.editing svg{touch-action:none}body.editing .device{cursor:grab}
 .stkd .stkc input{position:absolute;opacity:0;pointer-events:none}.stkd .stkc i{display:block;width:36px;height:36px;border-radius:50%;border:1px solid #0006;cursor:pointer}
 .stkd .stkc input:checked+i{outline:3px solid var(--t);outline-offset:2px}.stkd .stkc input:focus-visible+i{outline:3px dashed var(--t)}
 .stkd menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:0}
+.chk{display:flex;gap:8px;align-items:center;color:var(--t);margin-top:14px}.chk input{width:auto}
+.xr{display:grid;grid-template-columns:1fr 92px 34px;gap:4px;margin:4px 0}
+.lfd{margin:12px 0;border:1px solid var(--edge);border-radius:6px;padding:0 10px 10px}.lfd summary{cursor:pointer;padding:10px 0;font-weight:600}
+.fbar{position:sticky;top:-20px;z-index:5;margin:-20px -20px 12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 20px;background:var(--p);border-bottom:1px solid var(--edge)}
+.fchips{display:flex;flex-wrap:wrap;gap:6px}.fchip{display:inline-flex;gap:6px;align-items:center;margin:0;padding:4px 10px;border:1px solid var(--edge);border-radius:14px;cursor:pointer;color:var(--t)}
+.fchip input{width:auto;margin:0}.fchip i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.fl{cursor:pointer}.fl rect{fill:var(--p);stroke-width:3}.fl:hover rect{fill:var(--plate)}.fl text{fill:var(--t);font-size:22px}.fl .b{font-weight:600;font-size:24px}.fl .m2{fill:var(--m);font-size:19px}
+.fcable{fill:none;stroke-width:6;stroke-linecap:round;pointer-events:none;opacity:.9}
+.catd .cr{display:grid;grid-template-columns:44px 1fr 70px;gap:8px;align-items:center;margin:8px 0}.catd input[type=color]{width:40px;height:34px;padding:0;border:0;background:none}.catd input:not([type=color]){width:100%}
+.catd menu{display:flex;justify-content:flex-end;padding:0;margin:12px 0 0}
 </style></head><body>
 <div id="splash" aria-label="Cargando">
  <svg viewBox="0 0 290 100" aria-hidden="true"><defs><linearGradient id="blue" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="290" y2="100"><stop offset="0" stop-color="#1c7ed6"/><stop offset=".6" stop-color="#4dabf7"/><stop offset="1" stop-color="#a5d8ff"/></linearGradient>
@@ -172,6 +182,7 @@ Object.assign(CAT,{
  mc101xl:sim('Allied Telesyn AT-MC101XL (TX/FX ST)','MC101XL',420,520,cols(['100TX','100FX ST'],110,200,90,120)),
  mc1008sp:sim('Allied Telesis AT-MC1008/SP (1000T/SFP)','MC1008/SP',420,520,cols(['1000T','SFP'],110,200,90,120))
 });
+Object.assign(CAT,{gen:{m:'Equipo genérico 1U (sin foto)',w:1800,h:170,ports:[]},gen2:{m:'Equipo genérico 2U (sin foto)',w:1800,h:340,ports:[]}});
 /* lo que hay en planta pero aún no se puede dibujar */
 const PENDING=['Switch de Tenable.ot (falta el modelo)'];
 const GROUPS=[
@@ -181,7 +192,8 @@ const GROUPS=[
  ['WiFi',['c9800','c9800lc']],
  ['Conversores de medio',['mcf3000','mc101xl','mc1008sp']],
  ['Fibra y parcheo',['fo96','fo48c','cajafo','patch']],
- ['Alimentación',['ats','sai','regleta','fuente']]];
+ ['Alimentación',['ats','sai','regleta','fuente']],
+ ['Otros',['gen','gen2']]];
 let openGroup='';
 const picker=()=>{const sec=(g,body,n)=>`<details class="cat" data-g="${g}"${openGroup==g?' open':''}><summary>${g}<span>${n}</span></summary>${body}</details>`;
  return GROUPS.map(([g,ks])=>sec(g,ks.map(k=>`<button type="button" class="pick" data-t="${k}">${CAT[k].img?`<i style="background-image:url(${IMG[CAT[k].img]})"></i>`:''}<b>${CAT[k].m}</b></button>`).join(''),ks.length)).join('')+
@@ -253,14 +265,21 @@ const fits=(c,d,u,x)=>u>=1&&u+d.h-1<=c.u&&x>=0&&x+d.w<=COLS&&c.devs.every(o=>o==
 /* las filas nuevas entran por abajo: nada de lo que ya hay cambia de número */
 function addRow(c){c.devs.forEach(d=>{if(d.u)d.u++});(c.stickers||[]).forEach(k=>{if(!k.dev)k.y+=RH});c.u++}
 function place(c,d){for(;;){for(let u=c.u-d.h+1;u>=1;u--)for(let x=0;x+d.w<=COLS;x++)if(fits(c,d,u,x)){d.u=u;d.x=x;return}addRow(c)}}
-function normalize(j){j.ext=(Array.isArray(j.ext)?j.ext:[]).filter(e=>e&&typeof e.id=='string'&&typeof e.name=='string').map(e=>({id:e.id,name:e.name,ip:String(e.ip??''),kind:String(e.kind??''),notes:String(e.notes??'')}));
+function fixup(j){j.v=2;j.cats=(Array.isArray(j.cats)?j.cats:[]).filter(k=>k&&typeof k.id=='string'&&typeof k.name=='string'&&/^#[0-9a-f]{6}$/i.test(k.color));
+ j.cabs.forEach(c=>{c.devs=Array.isArray(c.devs)?c.devs.filter(d=>d&&typeof d=='object'&&typeof d.id=='string'):[];c.name=String(c.name??'Armario');c.devs.forEach(d=>{
+  if(!CAT[d.type]){d.orig=String(d.type);d.type='gen'}d.name=String(d.name??'Equipo');
+  if(!d.ports||typeof d.ports!='object'||Array.isArray(d.ports))d.ports={};
+  Object.values(d.ports).forEach(i=>{if(i&&typeof i=='object'&&i.cat&&!j.cats.some(k=>k.id==i.cat))delete i.cat});
+  d.complex=!!d.complex;
+  if(Array.isArray(d.extra)){const seen=new Set(CAT[d.type].ports.map(q=>q.n));d.extra=d.extra.filter(e=>e&&typeof e.n=='string'&&e.n&&!seen.has(e.n)&&seen.add(e.n)).slice(0,500).map(e=>({n:e.n.slice(0,60),k:e.k=='boca'?'boca':'puerto'}))}else d.extra=[]})})}
+function normalize(j){fixup(j);j.ext=(Array.isArray(j.ext)?j.ext:[]).filter(e=>e&&typeof e.id=='string'&&typeof e.name=='string').map(e=>({id:e.id,name:e.name,ip:String(e.ip??''),kind:String(e.kind??''),notes:String(e.notes??'')}));
  j.links=(Array.isArray(j.links)?j.links:[]).filter(l=>Array.isArray(l)&&l.length==4&&[l[0],l[2]].every(i=>j.ext.some(e=>e.id==i)||j.cabs.some(c=>c.devs.some(d=>d.id==i))));
 j.cabs.forEach(c=>{c.stickers=(Array.isArray(c.stickers)?c.stickers:[]).filter(k=>k&&typeof k.text=='string'&&/^#[0-9a-f]{6}$/i.test(k.color)&&Number.isFinite(k.x)&&Number.isFinite(k.y)&&(k.text||ICONS[k.icon]));c.stickers.forEach(k=>{k.s=Math.max(.3,Math.min(8,+k.s||1));if(!ICONS[k.icon])delete k.icon})});j.vlans=j.vlans&&typeof j.vlans=='object'&&!Array.isArray(j.vlans)?j.vlans:{};j.folders=Array.isArray(j.folders)?j.folders:[];j.cabs.forEach(c=>{c.u=c.u||12;
  c.devs.forEach(d=>{d.h=d.h||defH(d.type);d.w=d.w||widthFor(d.type,d.h);if(d.x==null)d.x=full(d.type)?0:null});
  c.devs.filter(d=>d.x==null||!d.u).forEach(d=>{d.u=0;place(c,d)})});return j}
 
-const empty=()=>({cabs:[],folders:[],links:[],vlans:{},ext:[]});
-let data=empty(),session='',cab=null,sel=null,dev=null,zoom=1,editing=false,dirty=false,picking=false,hits=[],vf=null,handle=null;
+const empty=()=>({cabs:[],folders:[],links:[],vlans:{},ext:[],cats:[]});
+let data=empty(),focus=null,fhide=new Set(),session='',cab=null,sel=null,dev=null,zoom=1,editing=false,dirty=false,picking=false,hits=[],vf=null,handle=null;
 const $=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg';
 function ask(msg,{input,value='',cancel=true}={}){const d=$('#dlg'),i=$('#din');if(d.open)return Promise.resolve(null);
  $('#dmsg').textContent=msg;i.hidden=!input;i.value=value;$('#dno').hidden=!cancel;d.returnValue='';d.showModal();(input?i:$('#dok')).focus();
@@ -288,6 +307,15 @@ const MODE={SM:['Monomodo','#4dabf7'],MM:['Multimodo','#22d3c5']},CONN={LC:'LC',
 const fiber=(d,p)=>{if(!CAT[d.type].fib)return null;const i=d.ports[p]||{};return{mode:MODE[i.fmode]?i.fmode:MODE[d.fmode]?d.fmode:'SM',conn:CONN[i.conn]?i.conn:CONN[d.conn]?d.conn:CAT[d.type].conn||'LC'}};
 const fiberText=f=>MODE[f.mode][0]+' · '+CONN[f.conn];
 const mixed=ch=>new Set(ch.map(([a,b])=>{const x=find(a);return x&&fiber(x.d,b)?.mode}).filter(Boolean)).size>1;
+const portsOf=d=>[...CAT[d.type].ports,...(d.extra||[]).map(e=>({n:e.n,k:e.k,extra:1}))];
+const catOf=(d,p)=>data.cats.find(k=>k.id==d.ports[p]?.cat);
+const trunc=(v,n)=>{v=String(v??'');return v.length>n?v.slice(0,n-1)+'…':v};
+function newCat(name){const ex=data.cats.find(k=>k.name.toLowerCase()==name.toLowerCase());if(ex)return ex.id;
+ const used=new Set(data.cats.map(k=>k.color)),pal=COL.slice(1).map(x=>x[1]);
+ const k={id:'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,4),name:name.slice(0,40),color:pal.find(h=>!used.has(h))||pal[data.cats.length%pal.length]};data.cats.push(k);return k.id}
+function renamePort(d,old,nn){data.links.forEach(l=>{if(l[0]==d.id&&l[1]==old)l[1]=nn;if(l[2]==d.id&&l[3]==old)l[3]=nn});if(d.ports[old]){d.ports[nn]=d.ports[old];delete d.ports[old]}}
+function expand(line){line=line.trim();if(!line)return[];const m=line.match(/^(.*?)(\d+)\s*-\s*(\d+)$/);
+ if(m){const a=+m[2],b=+m[3];if(a<=b&&b-a<256)return Array.from({length:b-a+1},(_,i)=>m[1]+(a+i))}return[line]}
 const where=([a,b])=>{const x=find(a);if(x)return{d:x.d,c:x.c,p:b};const e=data.ext.find(e=>e.id==a)||{id:a,name:'(borrado)',kind:''};return{d:{id:e.id,name:e.name},c:{name:'Externo'},p:'',ext:e}};
 /* VLAN = las de fábrica + las creadas (van en el .json) + las que ya usen los puertos */
 const hex=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#8b929c';
@@ -300,7 +328,7 @@ async function newVlan(){const t=await ask('Nueva VLAN: número y, si quieres, n
  if(!VLAN[id]&&(!Object.hasOwn(data.vlans,id)||m?.[2]))data.vlans[id]=[m?(m[2]||'VLAN '+id):t,data.vlans[id]?.[1]||EXTRA[Object.keys(data.vlans).length%EXTRA.length]];
  return isNaN(id)?id:+id}
 const el=(t,a,parent)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);parent?.appendChild(e);return e};
-const used=d=>CAT[d.type].ports.filter(p=>d.ports[p.n]||linkOf(d.id,p.n)).length;
+const used=d=>portsOf(d).filter(p=>d.ports[p.n]||linkOf(d.id,p.n)).length;
 let past=[],future=[],last=JSON.stringify(data);
 const buttons=()=>{$('#undo').disabled=!past.length;$('#redo').disabled=!future.length};
 const touch=()=>{const now=JSON.stringify(data);if(now==last)return;past.push(last);if(past.length>100)past.shift();last=now;future=[];dirty=true;buttons();keep()};
@@ -317,12 +345,12 @@ function connector(g,x,y,f){const a={class:'jack',stroke:MODE[f.mode][1]};
 function faceplate(g,d,t){
  el('rect',{width:t.w,height:t.h,rx:6,class:'plate'},g);
  t.cas?.forEach(([y,h])=>{for(let k=0;k<4;k++)el('rect',{x:40+k*432,y:y,width:420,height:h,rx:6,fill:'none',stroke:'var(--t)','stroke-opacity':.3,'stroke-width':2},g)});
- el('text',{x:24,y:t.ports.length?34:t.h/2+12,class:'ptxt'},g).textContent=t.w>1000?d.name+(t.fib?'  ·  '+(d.fmode||'SM')+' '+(d.conn||t.conn||'LC'):t.sim?'  ·  '+t.tag+' (simulado)':''):(t.tag||(d.type=='fuente'?'24 V':d.fmode||'SM'));
+ el('text',{x:24,y:t.ports.length?34:t.h/2+12,class:'ptxt'},g).textContent=t.w>1000?d.name+(t.fib?'  ·  '+(d.fmode||'SM')+' '+(d.conn||t.conn||'LC'):t.sim?'  ·  '+t.tag+' (simulado)':'')+(d.complex&&d.extra?.length?'  ·  +'+d.extra.length+' en Focus':''):(t.tag||(d.type=='fuente'?'24 V':d.fmode||'SM'));
  t.ports.forEach(q=>{el('rect',{x:q.x,y:q.y,width:q.w,height:q.h,rx:5,class:'hole'},g);
-  const f=fiber(d,q.n);if(f)[.24,.76].forEach(k=>connector(g,q.x+q.w/2,q.y+q.h*k,f));
+  const f=fiber(d,q.n);if(f&&(d.ports[q.n]||linkOf(d.id,q.n)))[.24,.76].forEach(k=>connector(g,q.x+q.w/2,q.y+q.h*k,f));
   if(t.w>1000||t.sim)el('text',{x:q.x+q.w/2,y:q.y+q.h+(t.cas?22:t.w>1000?34:19),class:'plbl'+(t.w>1000&&!t.cas?'':' din'),'text-anchor':'middle'},g).textContent=q.l||q.n})}
 
-function draw(){
+function draw(){if(focus){if(find(focus))return drawFocus();focus=null}
  const c=data.cabs.find(c=>c.id==cab),st=$('#stage');
  if(!c){st.innerHTML='<p class="m" style="text-align:center;margin-top:60px">No hay armarios todavía. Pulsa <b>Nuevo</b> para crear el primero.</p>';return}
  const W=2040,H=c.u*RH+80;
@@ -351,6 +379,71 @@ function draw(){
    r.onclick=()=>pick(d.id,q.n);r.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();pick(d.id,q.n)}};
   })});
  st.replaceChildren(svg);if(sel)cable(svg,center,sel);stickers(c,svg)}
+
+/* modo Focus: un solo equipo, con todos sus cables llegando desde fuera */
+function ends(d,p){const ch=route(d.id,p),i=ch.findIndex(n=>n[0]==d.id&&n[1]==p),out=[],L=ch.slice(0,i),R=ch.slice(i+1);
+ if(L.length)out.push({end:L[0],via:L.slice(1)});if(R.length)out.push({end:R.at(-1),via:R.slice(0,-1)});return out}
+const cabCol=(d,p)=>catOf(d,p)?.color||vl(d.ports[p]?.vlan)[1];
+function drawFocus(){const {d,c}=find(focus),t=CAT[d.type],st=$('#stage');
+ const W=2040,BX=120,BW=1800,LW=260,LH=108,CP=128,RP=88,NC=13;
+ const ex=d.extra||[],bocas=ex.filter(e=>e.k=='boca'),puertos=ex.filter(e=>e.k!='boca');
+ const stripH=n=>n?56+Math.ceil(n/NC)*RP:0;
+ const sc=Math.min(2,BW/t.w,1000/t.h),fw=t.w*sc,fh=t.h*sc,fx=BX+(BW-fw)/2;
+ const y0=stripH(bocas.length)+(bocas.length?30:0),y1=y0+fh+(puertos.length?30:0),BH=y1+stripH(puertos.length);
+ const slots=[],cell=(list,top,dir)=>list.forEach((e,i)=>slots.push({n:e.n,x:BX+(i%NC)*CP+6,y:top+48+Math.floor(i/NC)*RP,w:CP-12,h:64,dir,extra:1}));
+ cell(bocas,0,'up');cell(puertos,y1,'down');
+ t.ports.forEach(q=>slots.push({n:q.n,x:fx+q.x*sc,y:y0+q.y*sc,w:q.w*sc,h:q.h*sc,dir:q.y+q.h/2<t.h/2?'up':'down'}));
+ const cabs=[];slots.forEach(sl=>{if(fhide.has(catOf(d,sl.n)?.id||'_'))return;ends(d,sl.n).forEach(en=>cabs.push({sl,...en}))});
+ const lanes=dir=>{const L=[];cabs.filter(k=>k.sl.dir==dir).sort((a,b)=>a.sl.x-b.sl.x).forEach(k=>{const px=k.sl.x+k.sl.w/2;k.lx=Math.max(20,Math.min(W-20-LW,px-LW/2));k.cx=Math.max(k.lx+16,Math.min(k.lx+LW-16,px));
+   let r=0;for(;r<=L.length;r++){const placed=L.filter(o=>o.lane==r),near=L.filter(o=>o.lane<r),far=L.filter(o=>o.lane>r);
+    if(placed.some(o=>k.lx<o.lx+LW+12&&o.lx<k.lx+LW+12))continue;
+    if(near.some(o=>k.cx>o.lx-8&&k.cx<o.lx+LW+8))continue;
+    if(far.some(o=>o.cx>k.lx-8&&o.cx<k.lx+LW+8))continue;break}
+   k.lane=r;L.push(k)});return L.reduce((m,k)=>Math.max(m,k.lane+1),0)};
+ const nu=lanes('up'),nd=lanes('down'),TZ=nu?nu*LH+30:0,by=TZ+(nu?40:24),H=by+BH+40+(nd?nd*LH+10:0)+30;
+ const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,width:(zoom*100)+'%',style:'max-width:'+(zoom*1500)+'px',role:'group','aria-label':'Focus: '+d.name});
+ el('rect',{x:20,y:10,width:W-40,height:H-20,rx:4,class:'frame'},svg);
+ const body=el('g',{transform:`translate(${fx} ${by+y0}) scale(${sc})`},svg);
+ if(t.img)el('image',{href:IMG[t.img],width:t.w,height:t.h},body);else faceplate(body,d,t);
+ [[bocas,0,'Bocas'],[puertos,y1,'Puertos']].forEach(([list,top,title])=>{if(!list.length)return;
+  el('rect',{x:BX-6,y:by+top,width:BW+12,height:stripH(list.length)-12,rx:8,class:'plate'},svg);el('text',{x:BX+12,y:by+top+34,class:'ptxt'},svg).textContent=title+' ('+list.length+')'});
+ slots.filter(x=>x.extra).forEach(sl=>{el('rect',{x:sl.x,y:by+sl.y,width:sl.w,height:sl.h,rx:6,class:'hole'},svg);
+  el('text',{x:sl.x+sl.w/2,y:by+sl.y+sl.h/2+7,'text-anchor':'middle',class:'plbl din'},svg).textContent=trunc(sl.n,12)});
+ cabs.forEach(k=>{const sl=k.sl,up=sl.dir=='up',x1=sl.x+sl.w/2,y1=by+sl.y+(up?0:sl.h),ly=up?TZ-(k.lane+1)*LH+10:by+BH+40+k.lane*LH,y2=up?ly+92:ly,x2=k.cx,ym=(y1+y2)/2,col=cabCol(d,sl.n);
+  el('path',{class:'fcable',stroke:col,d:`M${x1} ${y1} C${x1} ${ym} ${x2} ${ym} ${x2} ${y2}`},svg);
+  const w=where(k.end),g=el('g',{class:'fl',transform:`translate(${k.lx} ${ly})`,tabindex:0,role:'button'},svg);
+  const via=k.via.map(n=>where(n).d.name).join(' › ');
+  el('title',{},g).textContent=w.d.name+(w.p?' · '+w.p:'')+' — '+w.c.name+(via?' (vía '+via+')':'');
+  el('rect',{width:LW,height:92,rx:8,style:'stroke:'+col},g);
+  el('text',{x:12,y:30,class:'b'},g).textContent=trunc(w.d.name+(w.p?' · '+w.p:''),21);
+  el('text',{x:12,y:56,class:'m2'},g).textContent=trunc(w.c.name+(w.ext?.kind?' · '+w.ext.kind:''),26);
+  el('text',{x:12,y:81,class:'m2',style:'fill:'+col},g).textContent=trunc(sl.n+(via?' · vía '+via:''),26);
+  const go=()=>goto(w.d.id,w.p);g.onclick=go;g.onkeydown=e=>{if(e.key=='Enter')go()}});
+ slots.forEach(sl=>{const info=d.ports[sl.n],lk=linkOf(d.id,sl.n),is=a=>a&&a[0]==d.id&&a[1]==sl.n;
+  const r=el('rect',{x:sl.x,y:by+sl.y,width:sl.w,height:sl.h,rx:6,class:'port'+(is(sel)?' sel':''),tabindex:0,role:'button','aria-label':`${d.name} ${sl.n}: ${info?.desc||(lk?'conectado':'libre')}`},svg);
+  if(info||lk){const dot=el('circle',{cx:sl.x+sl.w/2,cy:by+sl.y+(sl.extra?(sl.dir=='up'?4:sl.h-4):sl.h/2),r:sl.extra?7:Math.min(10,sl.h/3),fill:cabCol(d,sl.n),class:'dot'},svg);if(fhide.has(catOf(d,sl.n)?.id||'_'))dot.classList.add('dim')}
+  r.onmouseenter=r.onfocus=()=>tip(r,d,sl.n);r.onmouseleave=r.onblur=()=>$('#tip').style.display='none';
+  r.onclick=()=>pick(d.id,sl.n);r.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();pick(d.id,sl.n)}}});
+ const cnt=id=>slots.filter(sl=>(catOf(d,sl.n)?.id||'')==id&&linksOf(d.id,sl.n).length).length;
+ const chips=[...data.cats.map(k=>[k.id,k.name,k.color]),['','Sin tipo','#8b929c']].filter(([id])=>id||cnt('')).map(([id,n,col])=>
+  `<label class="fchip"><input type="checkbox" data-k="${esc(id)}" ${fhide.has(id||'_')?'':'checked'}><i style="background:${col}"></i>${esc(n)} <span class="m">${cnt(id)}</span></label>`).join('');
+ const bar=document.createElement('div');bar.className='fbar';
+ bar.innerHTML=`<button id="fx" class="on">← Salir de Focus</button><b>${esc(d.name)}</b><span class="m">${esc(t.m)} · ${esc(c.name)} · ${cabs.length} cables</span><span class="fchips">${chips}</span><button id="fcats">Tipos de conexión…</button>`;
+ bar.querySelectorAll('[data-k]').forEach(i=>i.onchange=()=>{const k=i.dataset.k||'_';i.checked?fhide.delete(k):fhide.add(k);draw()});
+ bar.querySelector('#fx').onclick=()=>{focus=null;sel=null;dev=d.id;cab=c.id;render()};
+ bar.querySelector('#fcats').onclick=()=>catsDialog();
+ st.replaceChildren(bar,svg)}
+function catsDialog(){const dl=document.createElement('dialog');dl.className='catd';
+ const paint=()=>{dl.innerHTML=`<form method="dialog"><p><b>Tipos de conexión</b><br><span class="m">Se asignan a cada puerto y sirven para filtrar en el modo Focus.</span></p>
+  ${data.cats.map((k,i)=>`<div class="cr"><input type="color" value="${k.color}" data-c="${i}" aria-label="Color"><input data-n="${i}" value="${esc(k.name)}" maxlength="40" aria-label="Nombre"><button type="button" data-d="${i}" aria-label="Borrar ${esc(k.name)}">✕</button></div>`).join('')||'<p class="m">Aún no hay ninguno.</p>'}
+  <div class="cr"><span></span><input id="cnew" placeholder="Nuevo tipo (Fibra troncal, Cobre…)" maxlength="40"><button type="button" id="cadd">Añadir</button></div>
+  <menu><button value="ok" class="on">Cerrar</button></menu></form>`;
+  dl.querySelectorAll('[data-c]').forEach(i=>i.onchange=()=>{data.cats[+i.dataset.c].color=i.value;touch()});
+  dl.querySelectorAll('[data-n]').forEach(i=>i.onchange=()=>{const v=i.value.trim();if(v)data.cats[+i.dataset.n].name=v;else i.value=data.cats[+i.dataset.n].name;touch()});
+  dl.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{const k=data.cats[+b.dataset.d];if(!await ask('¿Seguro que quieres borrar el tipo «'+k.name+'»? Los puertos que lo usan quedan sin tipo.'))return;
+   all().forEach(({d})=>Object.values(d.ports).forEach(i=>{if(i&&i.cat==k.id)delete i.cat}));data.cats=data.cats.filter(x=>x!=k);fhide.delete(k.id);touch();paint()});
+  const add=()=>{const v=dl.querySelector('#cnew').value.trim();if(v){newCat(v);touch();paint()}};dl.querySelector('#cadd').onclick=add;dl.querySelector('#cnew').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();add()}}};
+ paint();dl.onclose=()=>{dl.remove();render()};document.body.appendChild(dl);dl.showModal()}
 
 /* pegatinas: libres sobre el armario; si caen sobre un equipo, se mueven con él.
    Sueltas guardan la altura desde abajo para no descolocarse al añadir filas */
@@ -453,25 +546,37 @@ function connect(a,b){if(linksOf(...a).some(n=>key(n)==key(b)))return;
  for(const e of[a,b])if(!passive(e[0])&&!isExt(e[0]))unlink(...e);
  data.links.push([...a,...b]);const A=find(a[0])?.d,B=find(b[0])?.d;
  if(A)A.ports[a[1]]||={vlan:'',desc:''};if(B)B.ports[b[1]]||={vlan:A?A.ports[a[1]].vlan:'',desc:A?A.ports[a[1]].desc:''};touch()}
-function goto(id,p){if(isExt(id)){sel=null;dev=id;picking=false;render();return}cab=find(id).c.id;sel=p?[id,p]:null;dev=id;render();$('#stage .sel')?.scrollIntoView({block:'center',inline:'center'})}
+function goto(id,p){focus=null;if(isExt(id)){sel=null;dev=id;picking=false;render();return}cab=find(id).c.id;sel=p?[id,p]:null;dev=id;render();$('#stage .sel')?.scrollIntoView({block:'center',inline:'center'})}
 
+const lform=()=>`<details class="lfd"><summary>Elegir destino de una lista</summary><label for="lc">Armario</label><select id="lc">${data.cabs.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select><label for="ld">Equipo</label><select id="ld"></select><label for="lp">Puerto o boca</label><select id="lp"></select><div class="row"><button id="lgo">Conectar</button></div></details>`;
+const cxform=d=>`<label class="chk"><input type="checkbox" id="cx" ${d.complex?'checked':''}> Equipo complejo (muchas conexiones)</label>`+(d.complex||d.extra?.length?`<p class="m">Boca = conector físico. Puerto = interfaz lógica (port-channel, gestión…). Se ven en el modo Focus.</p>
+ ${(d.extra||[]).map((e,i)=>`<div class="xr"><input data-xn="${i}" value="${esc(e.n)}" aria-label="Nombre" maxlength="60"><select data-xk="${i}" aria-label="Tipo"><option value="boca" ${e.k=='boca'?'selected':''}>Boca</option><option value="puerto" ${e.k!='boca'?'selected':''}>Puerto</option></select><button data-xd="${i}" aria-label="Quitar ${esc(e.n)}">✕</button></div>`).join('')}
+ <label for="xnames">Añadir (uno por línea; rango: Te1/0/1-24)</label><textarea id="xnames" rows="3"></textarea><div class="row"><select id="xkind"><option value="boca">Boca</option><option value="puerto">Puerto</option></select><button id="xaddp">Añadir</button></div>`:'');
 const xform=()=>`<h3 class="addh">Conectar a algo externo</h3><p class="m">Para lo que no está en ningún armario: otro equipo, una interfaz redundante…</p>
- <label for="xn">Nombre</label><input id="xn" list="xl" autocomplete="off" placeholder="CIP-WLC-01HA"><datalist id="xl">${data.ext.map(e=>`<option value="${esc(e.name)}">`).join('')}</datalist>
+ <label for="xs">Ya creados</label><select id="xs"><option value="">— elegir uno —</option>${data.ext.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}${e.kind?' · '+esc(e.kind):''}</option>`).join('')}</select>
+ <label for="xn">Nombre</label><input id="xn" autocomplete="off" placeholder="CIP-WLC-01HA">
  <label for="xk">Tipo de dispositivo</label><input id="xk" autocomplete="off" placeholder="Interfaz redundante, servidor…"><label for="xi">IP</label><input id="xi" autocomplete="off">
  <div class="row"><button id="xadd">Añadir conexión</button></div>`;
 function side(){const s=$('#side');
  if(!data.cabs.length){s.innerHTML='';return}
  if(sel){const [id,p]=sel,{d}=find(id),i=d.ports[p]||{},lk=linkOf(id,p),f=fiber(d,p);
   const chain=route(id,p),peers=linksOf(id,p);
-  s.innerHTML=`<h2>${esc(p)}</h2><div class="m">${esc(d.name)}</div>`+(editing?
-   `<label for="desc">Descripción</label><input id="desc" value="${esc(i.desc)}"><label for="vlan">VLAN</label><select id="vlan"><option value="">Sin VLAN</option>${vlans().map(v=>`<option value="${esc(v)}" ${String(i.vlan)==v?'selected':''}>${esc((isNaN(v)?'':v+' · ')+(vl(v)[0]=='VLAN '+v?'sin nombre':vl(v)[0]))}</option>`).join('')}<option value="+">+ Nueva VLAN…</option></select>`+(f?`<label for="fm">Fibra</label><select id="fm"><option value="">Como la bandeja</option>${Object.entries(MODE).map(([k,v])=>`<option value="${k}" ${i.fmode==k?'selected':''}>${v[0]}</option>`).join('')}</select><label for="fc">Conector</label><select id="fc"><option value="">Como la bandeja</option>${Object.entries(CONN).map(([k,v])=>`<option value="${k}" ${i.conn==k?'selected':''}>${v}</option>`).join('')}</select>`:'')+`
-    <div class="row"><button id="con" class="${picking?'on':''}">${picking?'Toca el puerto destino…':'Conectar con…'}</button>${picking?'<p class="m">Puede estar en otro armario: elígelo en la lista y toca el puerto. Vuelve a pulsar el botón para cancelar.</p>':''}<button id="free">Vaciar puerto</button></div>${peers.map((n,k)=>{const w=where(n);return`<button class="li" data-dis="${k}">✕ Desconectar de ${esc(w.d.name)} ${esc(w.p)}</button>`}).join('')}${xform()}`:
-   `<dl><dt>Descripción</dt><dd>${esc(i.desc||'—')}</dd><dt>VLAN</dt><dd>${esc(vl(i.vlan)[0])}</dd><dt>Estado</dt><dd>${d.ports[p]||lk?'En uso':'Libre'}</dd>${f?`<dt>Fibra</dt><dd>${esc(fiberText(f))}</dd>`:''}</dl>`)+
+  s.innerHTML=`<h2>${esc(p)}</h2><div class="m">${esc(d.name)}${(d.extra||[]).find(e=>e.n==p)?' · '+(d.extra.find(e=>e.n==p).k=='boca'?'boca':'puerto'):''}</div>`+(editing?
+   `<label for="desc">Descripción</label><input id="desc" value="${esc(i.desc)}"><label for="vlan">VLAN</label><select id="vlan"><option value="">Sin VLAN</option>${vlans().map(v=>`<option value="${esc(v)}" ${String(i.vlan)==v?'selected':''}>${esc((isNaN(v)?'':v+' · ')+(vl(v)[0]=='VLAN '+v?'sin nombre':vl(v)[0]))}</option>`).join('')}<option value="+">+ Nueva VLAN…</option></select><label for="pcat">Tipo de conexión</label><select id="pcat"><option value="">Sin tipo</option>${data.cats.map(k=>`<option value="${esc(k.id)}" ${i.cat==k.id?'selected':''}>${esc(k.name)}</option>`).join('')}<option value="+">+ Nuevo tipo…</option></select>`+(f?`<label for="fm">Fibra</label><select id="fm"><option value="">Como la bandeja</option>${Object.entries(MODE).map(([k,v])=>`<option value="${k}" ${i.fmode==k?'selected':''}>${v[0]}</option>`).join('')}</select><label for="fc">Conector</label><select id="fc"><option value="">Como la bandeja</option>${Object.entries(CONN).map(([k,v])=>`<option value="${k}" ${i.conn==k?'selected':''}>${v}</option>`).join('')}</select>`:'')+`
+    <div class="row"><button id="con" class="${picking?'on':''}">${picking?'Toca el puerto destino…':'Conectar con…'}</button>${picking?'<p class="m">Puede estar en otro armario: elígelo en la lista y toca el puerto. Vuelve a pulsar el botón para cancelar.</p>':''}<button id="free">Vaciar puerto</button></div>${peers.map((n,k)=>{const w=where(n);return`<button class="li" data-dis="${k}">✕ Desconectar de ${esc(w.d.name)} ${esc(w.p)}</button>`}).join('')}${lform()}${xform()}`:
+   `<dl><dt>Descripción</dt><dd>${esc(i.desc||'—')}</dd><dt>VLAN</dt><dd>${esc(vl(i.vlan)[0])}</dd><dt>Tipo</dt><dd>${esc(catOf(d,p)?.name||'—')}</dd><dt>Estado</dt><dd>${d.ports[p]||lk?'En uso':'Libre'}</dd>${f?`<dt>Fibra</dt><dd>${esc(fiberText(f))}</dd>`:''}</dl>`)+
    (mixed(chain)?'<p class="warn">⚠ El recorrido mezcla monomodo y multimodo</p>':'')+
    (chain.length>1?`<label>Recorrido (toca para ir)</label>`+chain.map(([a,b],k)=>{const w=where([a,b]);return`<button class="li${a==id&&b==p?' here':''}" data-go="${a}|${b}">${k?'↳ ':''}${esc(w.d.name)}${b?' · '+esc(b):''}<br><span class="m">${esc(w.c.name)}</span></button>`}).join(''):'');
   if(editing){const up=(k,v)=>{(d.ports[p]||={vlan:'',desc:''})[k]=v;touch();draw()};
    $('#desc').onchange=e=>up('desc',e.target.value);$('#vlan').onchange=async e=>{let v=e.target.value;if(v=='+'){v=await newVlan();if(v===undefined)return side();up('vlan',v);return render()}up('vlan',isNaN(v)||!v?v:+v)};
    $('#con').onclick=()=>{picking=!picking;side()};
+   $('#pcat').onchange=async e=>{let v=e.target.value;if(v=='+'){const n=await ask('Nombre del tipo de conexión (por ejemplo Fibra troncal)',{input:true});if(!n)return side();v=newCat(n)}up('cat',v);render()};
+   {const lc=$('#lc'),ld=$('#ld'),lp=$('#lp');lc.value=find(id).c.id;
+    const fillD=()=>{const c=data.cabs.find(c=>c.id==lc.value);ld.innerHTML=(c?.devs||[]).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');fillP()};
+    const fillP=()=>{const x=find(ld.value);lp.innerHTML=(x?portsOf(x.d):[]).map(q=>`<option value="${esc(q.n)}">${esc(q.n)}</option>`).join('')};
+    lc.onchange=fillD;ld.onchange=fillP;fillD();
+    $('#lgo').onclick=()=>{if(!ld.value||!lp.value)return;if(ld.value==id&&lp.value==p)return note('Eso es el mismo puerto');connect(sel,[ld.value,lp.value]);touch();render()}}
+   $('#xs').onchange=e=>{const x=data.ext.find(x=>x.id==e.target.value);$('#xn').value=x?.name||'';$('#xk').value=x?.kind||'';$('#xi').value=x?.ip||''};
    $('#xadd').onclick=()=>{const n=$('#xn').value.trim();if(!n)return note('Escribe el nombre de lo que quieres conectar');
     let e=data.ext.find(e=>e.name.toLowerCase()==n.toLowerCase());const fresh=!e;
     if(fresh){e={id:newId(),name:n,ip:'',kind:'',notes:''};data.ext.push(e)}
@@ -487,14 +592,22 @@ function side(){const s=$('#side');
   if(editing){[['en','name'],['ek','kind'],['ei','ip'],['et','notes']].forEach(([i,k])=>$('#'+i).onchange=ev=>{const v=ev.target.value.trim();if(k=='name'&&!v){ev.target.value=e.name;return}e[k]=k=='notes'?ev.target.value:v;touch();draw()});
    $('#edel').onclick=async()=>{if(!await ask('¿Seguro que quieres borrar «'+e.name+'»? Se quitan sus '+peers.length+' conexiones.'))return;data.ext=data.ext.filter(x=>x!=e);data.links=data.links.filter(l=>l[0]!=e.id&&l[2]!=e.id);dev=null;touch();render()}}
  }else if(dev&&find(dev)){const {d,c}=find(dev),t=CAT[d.type],n=used(d);
-  s.innerHTML=`<h2>${esc(d.name)}</h2><div class="m">${t.m} · ${esc(c.name)}</div>`+(editing?
-   `<label for="nm">Nombre</label><input id="nm" value="${esc(d.name)}"><label for="ip">IP de gestión</label><input id="ip" value="${esc(d.ip)}"><label for="nt">Notas</label><textarea id="nt">${esc(d.notes)}</textarea>`+(t.fib?`<label for="dfm">Tipo de fibra</label><select id="dfm">${Object.entries(MODE).map(([k,v])=>`<option value="${k}" ${(d.fmode||'SM')==k?'selected':''}>${v[0]}</option>`).join('')}</select><label for="dfc">Conector</label><select id="dfc">${Object.entries(CONN).map(([k,v])=>`<option value="${k}" ${(d.conn||t.conn||'LC')==k?'selected':''}>${v}</option>`).join('')}</select>`:'')+`
+  s.innerHTML=`<h2>${esc(d.name)}</h2><div class="m">${t.m} · ${esc(c.name)}</div><div class="row"><button id="fbtn" class="on">Ver en modo Focus</button></div>`+(editing?
+   `<label for="nm">Nombre</label><input id="nm" value="${esc(d.name)}"><label for="ip">IP de gestión</label><input id="ip" value="${esc(d.ip)}"><label for="nt">Notas</label><textarea id="nt">${esc(d.notes)}</textarea>`+(t.fib?`<label for="dfm">Tipo de fibra</label><select id="dfm">${Object.entries(MODE).map(([k,v])=>`<option value="${k}" ${(d.fmode||'SM')==k?'selected':''}>${v[0]}</option>`).join('')}</select><label for="dfc">Conector</label><select id="dfc">${Object.entries(CONN).map(([k,v])=>`<option value="${k}" ${(d.conn||t.conn||'LC')==k?'selected':''}>${v}</option>`).join('')}</select>`:'')+cxform(d)+`
     <div class="row"><span class="m">Mover</span><button data-mv="0,-1" aria-label="Izquierda">←</button><button data-mv="1,0" aria-label="Subir">↑</button><button data-mv="-1,0" aria-label="Bajar">↓</button><button data-mv="0,1" aria-label="Derecha">→</button></div>
     <div class="row"><span class="m">Alto ${d.h}U</span><button id="hm">−</button><button id="hp">+</button><button id="del">Quitar equipo</button></div>
     <label for="cli">Pegar salida de "show interface status"</label><textarea id="cli" rows="4" placeholder="Gi1/0/1   PC oficina   connected   20"></textarea><div class="row"><button id="imp">Importar puertos</button></div>`:
-   `<dl><dt>IP</dt><dd>${esc(d.ip||'—')}</dd><dt>Puertos</dt><dd>${t.ports.length?n+' en uso · '+(t.ports.length-n)+' libres':'—'}</dd><dt>Notas</dt><dd>${esc(d.notes||'—')}</dd></dl>`+
-   t.ports.filter(q=>d.ports[q.n]).map(q=>`<button class="li" data-go="${d.id}|${q.n}"><span class="sw" style="background:${vl(d.ports[q.n].vlan)[1]}"></span>${q.n} · ${esc(d.ports[q.n].desc)}</button>`).join(''));
-  if(editing){[['nm','name'],['ip','ip'],['nt','notes']].forEach(([i,k])=>$('#'+i).onchange=e=>{d[k]=e.target.value;touch();draw()});
+   `<dl><dt>IP</dt><dd>${esc(d.ip||'—')}</dd><dt>Puertos</dt><dd>${portsOf(d).length?n+' en uso · '+(portsOf(d).length-n)+' libres':'—'}</dd><dt>Notas</dt><dd>${esc(d.notes||'—')}</dd></dl>`+
+   portsOf(d).filter(q=>d.ports[q.n]).map(q=>`<button class="li" data-go="${d.id}|${q.n}"><span class="sw" style="background:${vl(d.ports[q.n].vlan)[1]}"></span>${q.n} · ${esc(d.ports[q.n].desc)}</button>`).join(''));
+  $('#fbtn').onclick=()=>{focus=d.id;sel=null;dev=d.id;cab=c.id;picking=false;render()};
+  if(editing){$('#cx').onchange=e=>{d.complex=e.target.checked;touch();render()};
+   s.querySelectorAll('[data-xn]').forEach(i=>i.onchange=ev=>{const k=+i.dataset.xn,nn=ev.target.value.trim();if(!nn||portsOf(d).some(q=>q.n==nn)){ev.target.value=d.extra[k].n;return note('Ese nombre está vacío o ya existe en este equipo')}renamePort(d,d.extra[k].n,nn);d.extra[k].n=nn;touch();render()});
+   s.querySelectorAll('[data-xk]').forEach(i=>i.onchange=ev=>{d.extra[+i.dataset.xk].k=ev.target.value;touch();draw()});
+   s.querySelectorAll('[data-xd]').forEach(b=>b.onclick=async()=>{const k=+b.dataset.xd,e=d.extra[k],n=linksOf(d.id,e.n).length;if(n&&!await ask('«'+e.n+'» tiene '+n+' conexión(es). ¿Quitarla igualmente?'))return;unlink(d.id,e.n);delete d.ports[e.n];d.extra.splice(k,1);touch();render()});
+   if($('#xaddp'))$('#xaddp').onclick=()=>{const kind=$('#xkind').value,have=new Set(portsOf(d).map(q=>q.n));let ok=0,skip=0;d.extra||=[];
+    for(const line of $('#xnames').value.split('\n'))for(const n of expand(line)){if(!n||n.length>60||have.has(n)||d.extra.length>=500){skip++;continue}have.add(n);d.extra.push({n,k:kind});ok++}
+    touch();render();if(skip)note(ok+' añadidos. '+skip+' no (repetidos, vacíos o demasiado largos).')}
+   [['nm','name'],['ip','ip'],['nt','notes']].forEach(([i,k])=>$('#'+i).onchange=e=>{d[k]=e.target.value;touch();draw()});
    if(t.fib){$('#dfm').onchange=e=>{d.fmode=e.target.value;touch();draw()};$('#dfc').onchange=e=>{d.conn=e.target.value;touch();draw()}}
    $('#del').onclick=async()=>{if(!await ask('¿Quitar '+d.name+'?'))return;c.devs=c.devs.filter(x=>x!=d);data.links=data.links.filter(l=>l[0]!=d.id&&l[2]!=d.id);dev=null;touch();render()};
    s.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const[du,dx]=b.dataset.mv.split(',').map(Number);move(c,d,d.u+du,d.x+dx)});
@@ -514,7 +627,7 @@ function side(){const s=$('#side');
      c.devs.push(d);place(c,d);dev=d.id;touch();render()});
    $('#rp').onclick=()=>{addRow(c);touch();render()};$('#rm').onclick=()=>{if(c.u>1&&c.devs.every(d=>d.u>1)){c.devs.forEach(d=>d.u--);(c.stickers||[]).forEach(k=>{if(!k.dev)k.y-=RH});c.u--;touch();render()}else note('Primero libera la fila de abajo')};
    $('#delcab').onclick=()=>delCab(c);}}
- if(sel||dev){const b=document.createElement('button');b.className='li';b.textContent='← Volver al armario';b.onclick=()=>{sel=dev=null;picking=false;render()};s.appendChild(b)}
+ if(sel||dev){const b=document.createElement('button');b.className='li';b.textContent=focus?(sel?'← Volver al equipo':'← Salir de Focus'):'← Volver al armario';b.onclick=()=>{picking=false;if(focus){if(sel){sel=null;dev=focus}else{focus=null;dev=null}}else sel=dev=null;render()};s.appendChild(b)}
  s.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>goto(...b.dataset.go.split('|')));
  if(!sel&&!dev){
   if(!editing)s.innerHTML=`<h2>${esc(data.cabs.find(c=>c.id==cab).name)}</h2><p class="m">Pasa el ratón por un puerto para ver qué hay. Haz clic para fijarlo.</p>`;}}
@@ -581,7 +694,8 @@ $('#logof').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)retur
  const rd=new FileReader();rd.onload=()=>{if(!isImg(rd.result))return note('Usa una imagen PNG, JPG, WEBP o SVG');data.logo=rd.result;touch();logo()};rd.readAsDataURL(f)};
 $('#q').oninput=e=>{const q=e.target.value.trim().toLowerCase();hits=[];if(!q){render();return}
  const res=[];data.ext.forEach(x=>{if((x.name+' '+x.ip+' '+x.kind+' '+x.notes).toLowerCase().includes(q))res.push([x.id,'',x.name,'Externo'+(x.kind?' · '+x.kind:'')])});all().forEach(({d,c})=>{if((d.name+' '+d.ip+' '+CAT[d.type].m).toLowerCase().includes(q))res.push([d.id,'',d.name,c.name]);
-  CAT[d.type].ports.forEach(p=>{const i=d.ports[p.n];if(i&&(p.n+' '+i.desc+' '+vl(i.vlan)[0]+' '+i.vlan).toLowerCase().includes(q)){hits.push([d.id,p.n]);res.push([d.id,p.n,d.name+' · '+p.n,i.desc])}})});
+  portsOf(d).forEach(p=>{const i=d.ports[p.n];if(i&&(p.n+' '+i.desc+' '+vl(i.vlan)[0]+' '+i.vlan+' '+(catOf(d,p.n)?.name||'')).toLowerCase().includes(q)){if(!p.extra)hits.push([d.id,p.n]);res.push([d.id,p.n,d.name+' · '+p.n,i.desc])}
+   else if(p.extra&&p.n.toLowerCase().includes(q))res.push([d.id,p.n,d.name+' · '+p.n,p.k])})});
  sel=dev=null;draw();$('#side').innerHTML=`<h2>${res.length} resultados</h2>`+res.map(r=>`<button class="li" data-go="${r[0]}|${r[1]}">${esc(r[2])}<br><span class="m">${esc(r[3])}</span></button>`).join('');
  $('#side').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{hits=[];goto(...b.dataset.go.split('|'))})};
 $('#zi').onclick=()=>{zoom=Math.min(3,zoom*1.25);draw()};$('#zo').onclick=()=>{zoom=Math.max(.5,zoom/1.25);draw()};
@@ -592,12 +706,12 @@ $('#addstk').onclick=()=>{const c=data.cabs.find(c=>c.id==cab);if(!c){note('Prim
 $('#edit').onclick=e=>{editing=!editing;picking=false;e.target.classList.toggle('on',editing);e.target.textContent=editing?'Terminar':'Editar';document.body.classList.toggle('editing',editing);render()};
 const setTheme=v=>{document.body.dataset.theme=v;$('#theme').value=v;try{localStorage.theme=v}catch{}};$('#theme').onchange=e=>setTheme(e.target.value);
 let th='grafito';try{th=localStorage.theme||th}catch{}setTheme(th);
-const valid=j=>Array.isArray(j.cabs)&&Array.isArray(j.links)&&j.cabs.every(c=>c.devs.every(d=>CAT[d.type]));
+const valid=j=>!!j&&typeof j=='object'&&Array.isArray(j.cabs)&&Array.isArray(j.links)&&j.cabs.every(c=>c&&typeof c=='object'&&Array.isArray(c.devs));
 /* copia de la sesión en este navegador; el fichero .json sigue siendo el bueno */
 let warned=false;
 function keep(){try{localStorage.session=JSON.stringify({name:session,dirty,data})}catch{if(!warned){warned=true;note('Este navegador no puede guardar la sesión: usa Guardar antes de cerrar.')}}chip()}
 function chip(){const b=$('#chip');b.textContent=session?session+(dirty?' · sin guardar':''):'';b.title='Copia en este navegador. Usa Abrir para traer la última del fichero.'}
-function start(j,name,unsaved=false){data=normalize(j);session=name;past=[];future=[];last=JSON.stringify(data);buttons();cab=data.cabs[0]?.id;sel=dev=null;hits=[];picking=false;dirty=unsaved;keep();$('#gate').close();render()}
+function start(j,name,unsaved=false){data=normalize(j);session=name;past=[];future=[];last=JSON.stringify(data);buttons();cab=data.cabs[0]?.id;sel=dev=null;focus=null;hits=[];picking=false;dirty=unsaved;keep();$('#gate').close();render()}
 function load(text,name){try{const j=JSON.parse(text);if(!valid(j))throw 0;handle=handle||null;start(j,name||'armarios.json')}catch{note('Ese archivo no es un .json de armarios válido')}}
 const types=[{description:'Armarios',accept:{'application/json':['.json']}}];
 $('#open').onclick=async()=>{if(dirty&&!await ask('Hay cambios sin guardar. ¿Abrir otro igualmente?'))return;
@@ -611,19 +725,19 @@ const gate=()=>{if(!$('#gate').open)$('#gate').showModal()};
 $('#gate').addEventListener('cancel',e=>e.preventDefault());
 $('#gate').addEventListener('close',()=>{if(!session)gate()});
 $('#out').onclick=async()=>{if(dirty&&!await ask('Hay cambios sin guardar en el .json y se van a perder. ¿Cerrar la sesión?'))return;
- try{localStorage.removeItem('session')}catch{}data=empty();session='';handle=null;cab=null;sel=dev=null;editing&&$('#edit').click();past=[];future=[];last=JSON.stringify(data);dirty=false;buttons();chip();render();gate()};
+ try{localStorage.removeItem('session')}catch{}data=empty();session='';handle=null;cab=null;sel=dev=null;focus=null;editing&&$('#edit').click();past=[];future=[];last=JSON.stringify(data);dirty=false;buttons();chip();render();gate()};
 $('#save').onclick=async()=>{const text=JSON.stringify(data,null,1);
  try{if(window.showSaveFilePicker){handle||=await showSaveFilePicker({suggestedName:'armarios.json',types});const w=await handle.createWritable();await w.write(text);await w.close()}
   else throw 0;dirty=false;session=handle.name;keep();note('Guardado')}
  catch(e){if(e&&e.name=='AbortError')return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download='armarios.json';a.click();dirty=false;keep()}};
-addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('#dlg').open){sel=dev=null;picking=false;render()}});
+addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('#dlg').open&&!document.querySelector('dialog[open]')){picking=false;if(sel){sel=null;dev=focus}else if(focus&&dev==focus){focus=null;dev=null}else dev=focus;render()}});
 $('#undo').onclick=()=>travel(past,future);$('#redo').onclick=()=>travel(future,past);
 addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.target.matches('input,textarea'))return;const k=e.key.toLowerCase();
  if(k=='z'||k=='y'){e.preventDefault();k=='y'||e.shiftKey?travel(future,past):travel(past,future)}});
 addEventListener('beforeunload',e=>{if(dirty)e.preventDefault()});
 render();buttons();
 function boot(){let c;try{c=JSON.parse(localStorage.session||'null')}catch{}
- if(c&&c.data&&valid(c.data))start(c.data,c.name||'armarios.json',!!c.dirty);else gate()}
+ if(c&&c.data&&valid(c.data)){try{start(c.data,c.name||'armarios.json',!!c.dirty)}catch{try{localStorage.removeItem('session')}catch{}data=empty();session='';focus=null;render();gate()}}else gate()}
 /* carga: las letras se rellenan de izquierda a derecha */
 let booted=false;const enter=()=>{if(booted)return;booted=true;const sp=$('#splash');sp.classList.add('out');setTimeout(()=>sp.remove(),400);boot()};
 $('#splash').onclick=enter;setTimeout(enter,2600);

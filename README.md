@@ -27,3 +27,9 @@ Pendiente: switch Tenable.ot (falta el modelo).
 ## Novedades
 
 Paneles de fibra 96 (2x4 casillas) y 48 (1x4); conexiones a elementos externos (se guardan en el .json); filas nuevas por abajo; pegatinas con dibujo y tamaño; borrar armarios y carpetas con confirmación.
+
+## Modo Focus, equipos complejos y tipos de conexión
+- **Ver en modo Focus** (panel del equipo): muestra solo ese equipo con todos sus cables llegando desde fuera. Clic en una caja de destino para saltar allí. Esc o «Salir de Focus» para volver.
+- **Equipo complejo**: añade bocas (conector físico) y puertos (interfaces lógicas) con el nombre que quieras (uno por línea, o rango `Te1/0/1-24`). También hay «Equipo genérico sin foto».
+- **Tipos de conexión**: se crean y se asignan por puerto; en Focus se filtran con casillas.
+- El json sigue cargando aunque falten los campos nuevos o vengan mal.
