@@ -23,3 +23,7 @@ No subir aquí datos reales de la red.
 Con foto (NetBox): C9500, C9300-24/48, C9200-24P, 2960-X 24TS-L, ISR4331, C9800-40, IE-3300, IE-4000, APC ATS AP4421A.
 Simulados (puertos dibujados): C9300 NM-4G / NM-8X, FPR-1120, C9800-L-C, Stratix 5410, AT-MCF3000/8LC, IE-3200, IE-3000-8TC, AT-MC101XL, AT-MC1008/SP.
 Pendiente: switch Tenable.ot (falta el modelo).
+
+## Novedades
+
+Paneles de fibra 96 (2x4 casillas) y 48 (1x4); conexiones a elementos externos (se guardan en el .json); filas nuevas por abajo; pegatinas con dibujo y tamaño; borrar armarios y carpetas con confirmación.

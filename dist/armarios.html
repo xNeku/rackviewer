@@ -83,9 +83,10 @@ body.editing svg{touch-action:none}body.editing .device{cursor:grab}
 .pick b{font-weight:400}
 .pick i{display:block;height:24px;background:left center/contain no-repeat;margin-bottom:4px}
 .pick:disabled{opacity:.45}
-.stk text{font-size:32px;font-weight:600;user-select:none}.stk rect{stroke:#0006;stroke-width:2;filter:drop-shadow(0 4px 5px #0007)}
+.stk text{font-size:32px;font-weight:600;user-select:none}.stk rect{stroke:#0006;stroke-width:2;filter:drop-shadow(0 4px 5px #0007)}.stk .sh{filter:drop-shadow(0 4px 5px #0007)}
+.rz{display:none;fill:var(--a);stroke:#fff;stroke-width:3;cursor:nwse-resize}.editing .rz{display:block}
 .editing .stk{cursor:grab;touch-action:none}
-.stkd input[name=t]{display:block;width:260px;max-width:100%;margin-top:6px}
+.stkd input[name=t],.stkd select{display:block;width:260px;max-width:100%;margin-top:6px}.stkd input[type=range]{width:100%}.stkd input[type=color]{width:36px;height:36px;padding:0;border:0;background:none;position:static;opacity:1;pointer-events:auto}
 .stkd .stkc label{margin:0}.stkd .stkc{display:grid;grid-template-columns:repeat(5,40px);gap:10px;margin:14px 0}
 .stkd .stkc input{position:absolute;opacity:0;pointer-events:none}.stkd .stkc i{display:block;width:36px;height:36px;border-radius:50%;border:1px solid #0006;cursor:pointer}
 .stkd .stkc input:checked+i{outline:3px solid var(--t);outline-offset:2px}.stkd .stkc input:focus-visible+i{outline:3px dashed var(--t)}
@@ -133,7 +134,8 @@ const CAT={
  c9800:{m:'Catalyst 9800-40 (WLC)',w:1800,h:163,img:'c9800',ports:[[1400,100],[1400,40],[1455,100],[1455,40]].map((a,i)=>({n:'Te0/0/'+i,x:a[0],y:a[1],w:52,h:31}))},
  ie3300:{m:'IE-3300-8U2X',w:700,h:995,img:'ie3300',ports:[{n:'Te1/1',x:92,y:444,w:72,h:96},{n:'Te1/2',x:92,y:544,w:72,h:96}].concat([77,178,279,380,508,609,710,811].map((y,i)=>({n:'Gi1/'+(i+3),x:338,y,w:90,h:96})))},
  ie4000:{m:'IE-4000-16T4G-E',w:700,h:701,img:'ie4000',ports:[[262,134],[322,134],[262,197],[322,197]].concat(...[[101,341],[101,499],[262,341],[262,499]].map(([x,y])=>[[x,y],[x+60,y],[x,y+65],[x+60,y+65]])).map(([x,y],i)=>({n:'Gi1/'+(i+1),x,y,w:56,h:62}))},
- fo96:{m:'Panel de fibra 96 (2×4 casillas, 6 pares SC)',w:1800,h:340,fib:1,conn:'SC',cas:1,ports:Array.from({length:48},(_,i)=>({n:(2*i+1)+'-'+(2*i+2),x:52+Math.floor(i%24/6)*432+i%6*68,y:i<24?56:200,w:58,h:92}))},
+ fo48c:{m:'Panel de fibra 48 (1×4 casillas, 6 pares SC)',w:1800,h:170,fib:1,conn:'SC',cas:[[44,110]],ports:Array.from({length:24},(_,i)=>({n:(2*i+1)+'-'+(2*i+2),x:52+Math.floor(i/6)*432+i%6*68,y:49,w:58,h:78}))},
+ fo96:{m:'Panel de fibra 96 (2×4 casillas, 6 pares SC)',w:1800,h:340,fib:1,conn:'SC',cas:[[48,136],[192,136]],ports:Array.from({length:48},(_,i)=>({n:(2*i+1)+'-'+(2*i+2),x:52+Math.floor(i%24/6)*432+i%6*68,y:i<24?56:200,w:58,h:92}))},
  patch:{m:'Panel de parcheo 24p',w:1800,h:170,pass:1,ports:Array.from({length:24},(_,i)=>({n:''+(i+1),x:190+i*59+(i/6|0)*18,y:60,w:48,h:50}))},
  sai:{m:'SAI 2U',w:1800,h:340,ports:[]},
  fo8:{m:'Bandeja de fibra 8 (4 dúplex)',w:1800,h:170,fib:1,ports:duo(4,1,200,230)},
@@ -178,7 +180,7 @@ const GROUPS=[
  ['Router y firewall',['isr4331','fpr1000']],
  ['WiFi',['c9800','c9800lc']],
  ['Conversores de medio',['mcf3000','mc101xl','mc1008sp']],
- ['Fibra y parcheo',['fo8','fo12','fo24','fo48','fo96','cajafo','patch']],
+ ['Fibra y parcheo',['fo96','fo48c','cajafo','patch']],
  ['Alimentación',['ats','sai','regleta','fuente']]];
 let openGroup='';
 const picker=()=>{const sec=(g,body,n)=>`<details class="cat" data-g="${g}"${openGroup==g?' open':''}><summary>${g}<span>${n}</span></summary>${body}</details>`;
@@ -192,7 +194,7 @@ function demo(){
    d('rt','isr4331','RT-DEMO-01',{u:12,ip:'192.0.2.1',notes:'Salida WAN'}),
    d('core','c9500','SW-CORE-01',{u:11,ip:'192.0.2.2'}),
    d('wlc','c9800','WLC-DEMO',{u:10,ip:'192.0.2.3'}),
-   d('cpdfo','fo24','Fibra a anexo',{u:9,conn:'LC',fmode:'SM'}),
+   d('cpdfo','fo48c','Fibra a anexo',{u:9,conn:'LC',fmode:'SM'}),
    d('pp','patch','PANEL-A',{u:8}),
    d('acc1','c9300-48','SW-OFI-01',{u:7,ip:'192.0.2.11'}),
    d('acc2','c9300-24','SW-OFI-02',{u:6,ip:'192.0.2.12'}),
@@ -227,10 +229,10 @@ function demo(){
  return data}
 /* armario calcado de un croquis, con nombres inventados */
 function anexo(d){return{id:'anx',name:'Armario anexo (ejemplo)',u:8,devs:[
- d('fcpd','fo24','Fibra CPD',{u:8}),d('ftal','fo12','Dúplex taller',{u:7}),
- d('fc1','fo12','Cuadros A1 / B1',{u:6}),d('fc2','fo12','Cuadros A2 / B2',{u:5}),
+ d('fcpd','fo48c','Fibra CPD',{u:8}),d('ftal','fo48c','Dúplex taller',{u:7}),
+ d('fc1','fo48c','Cuadros A1 / B1',{u:6}),d('fc2','fo48c','Cuadros A2 / B2',{u:5}),
  d('reg','regleta','Regleta',{u:4}),d('swx','swanx','SW-ANX-DEMO',{u:3,ip:'192.0.2.31'}),
- d('ppx','patch','Panel de parcheo',{u:2}),d('fsb','fo24','Fibra Sala B',{u:1})]}}
+ d('ppx','patch','Panel de parcheo',{u:2}),d('fsb','fo48c','Fibra Sala B',{u:1})]}}
 function anexoLinks(data,L,set){
  const F='fibra',puente=(a,b,desc)=>L('fcpd',a,'fsb',b,F,desc||'Paso CPD ↔ Sala B');
  puente('1-2','1-2');puente('3-4','3-4','Controladora WiFi antigua');puente('5-6','5-6','Firewall A');
@@ -248,12 +250,16 @@ const widthFor=(t,h)=>full(t)?COLS:Math.min(COLS,Math.ceil((h*RH-52)*CAT[t].w/CA
 const defH=t=>full(t)?Math.round(CAT[t].h/170)||1:2;
 const overlap=(a,b,u,x)=>x<b.x+b.w&&x+a.w>b.x&&u<b.u+b.h&&u+a.h>b.u;
 const fits=(c,d,u,x)=>u>=1&&u+d.h-1<=c.u&&x>=0&&x+d.w<=COLS&&c.devs.every(o=>o==d||!o.u||!overlap(d,o,u,x));
-function place(c,d){for(;;){for(let u=c.u-d.h+1;u>=1;u--)for(let x=0;x+d.w<=COLS;x++)if(fits(c,d,u,x)){d.u=u;d.x=x;return}c.u++}}
-function normalize(j){j.cabs.forEach(c=>{c.stickers=(Array.isArray(c.stickers)?c.stickers:[]).filter(k=>k&&typeof k.text=='string'&&/^#[0-9a-f]{6}$/i.test(k.color)&&Number.isFinite(k.x)&&Number.isFinite(k.y))});j.vlans=j.vlans&&typeof j.vlans=='object'&&!Array.isArray(j.vlans)?j.vlans:{};j.folders=Array.isArray(j.folders)?j.folders:[];j.cabs.forEach(c=>{c.u=c.u||12;
+/* las filas nuevas entran por abajo: nada de lo que ya hay cambia de número */
+function addRow(c){c.devs.forEach(d=>{if(d.u)d.u++});(c.stickers||[]).forEach(k=>{if(!k.dev)k.y+=RH});c.u++}
+function place(c,d){for(;;){for(let u=c.u-d.h+1;u>=1;u--)for(let x=0;x+d.w<=COLS;x++)if(fits(c,d,u,x)){d.u=u;d.x=x;return}addRow(c)}}
+function normalize(j){j.ext=(Array.isArray(j.ext)?j.ext:[]).filter(e=>e&&typeof e.id=='string'&&typeof e.name=='string').map(e=>({id:e.id,name:e.name,ip:String(e.ip??''),kind:String(e.kind??''),notes:String(e.notes??'')}));
+ j.links=(Array.isArray(j.links)?j.links:[]).filter(l=>Array.isArray(l)&&l.length==4&&[l[0],l[2]].every(i=>j.ext.some(e=>e.id==i)||j.cabs.some(c=>c.devs.some(d=>d.id==i))));
+j.cabs.forEach(c=>{c.stickers=(Array.isArray(c.stickers)?c.stickers:[]).filter(k=>k&&typeof k.text=='string'&&/^#[0-9a-f]{6}$/i.test(k.color)&&Number.isFinite(k.x)&&Number.isFinite(k.y)&&(k.text||ICONS[k.icon]));c.stickers.forEach(k=>{k.s=Math.max(.3,Math.min(8,+k.s||1));if(!ICONS[k.icon])delete k.icon})});j.vlans=j.vlans&&typeof j.vlans=='object'&&!Array.isArray(j.vlans)?j.vlans:{};j.folders=Array.isArray(j.folders)?j.folders:[];j.cabs.forEach(c=>{c.u=c.u||12;
  c.devs.forEach(d=>{d.h=d.h||defH(d.type);d.w=d.w||widthFor(d.type,d.h);if(d.x==null)d.x=full(d.type)?0:null});
  c.devs.filter(d=>d.x==null||!d.u).forEach(d=>{d.u=0;place(c,d)})});return j}
 
-const empty=()=>({cabs:[],folders:[],links:[],vlans:{}});
+const empty=()=>({cabs:[],folders:[],links:[],vlans:{},ext:[]});
 let data=empty(),session='',cab=null,sel=null,dev=null,zoom=1,editing=false,dirty=false,picking=false,hits=[],vf=null,handle=null;
 const $=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg';
 function ask(msg,{input,value='',cancel=true}={}){const d=$('#dlg'),i=$('#din');if(d.open)return Promise.resolve(null);
@@ -265,9 +271,11 @@ const note=msg=>{ask(msg,{cancel:false})};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const all=()=>data.cabs.flatMap(c=>c.devs.map(d=>({d,c})));
 const find=id=>all().find(x=>x.d.id==id);
+const isExt=id=>data.ext.some(e=>e.id==id);
+const newId=()=>'ext_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const linkOf=(id,p)=>{const l=data.links.find(l=>l[0]==id&&l[1]==p||l[2]==id&&l[3]==p);return l&&(l[0]==id&&l[1]==p?[l[2],l[3]]:[l[0],l[1]])};
 const linksOf=(id,p)=>data.links.flatMap(l=>l[0]==id&&l[1]==p?[[l[2],l[3]]]:l[2]==id&&l[3]==p?[[l[0],l[1]]]:[]);
-const passive=id=>{const t=CAT[find(id).d.type];return !!(t.fib||t.pass)};
+const passive=id=>{if(isExt(id))return false;const t=CAT[find(id).d.type];return !!(t.fib||t.pass)};
 const key=a=>a[0]+'|'+a[1];
 /* recorrido completo de extremo a extremo, pasando por bandejas y paneles */
 function route(id,p){const start=[id,p],seen=new Set([key(start)]);
@@ -279,8 +287,8 @@ function route(id,p){const start=[id,p],seen=new Set([key(start)]);
 const MODE={SM:['Monomodo','#4dabf7'],MM:['Multimodo','#22d3c5']},CONN={LC:'LC',SC:'SC (cuadrado)',ST:'ST (redondo)'};
 const fiber=(d,p)=>{if(!CAT[d.type].fib)return null;const i=d.ports[p]||{};return{mode:MODE[i.fmode]?i.fmode:MODE[d.fmode]?d.fmode:'SM',conn:CONN[i.conn]?i.conn:CONN[d.conn]?d.conn:CAT[d.type].conn||'LC'}};
 const fiberText=f=>MODE[f.mode][0]+' · '+CONN[f.conn];
-const mixed=ch=>new Set(ch.map(([a,b])=>fiber(find(a).d,b)?.mode).filter(Boolean)).size>1;
-const where=([a,b])=>{const{d,c}=find(a);return{d,c,p:b}};
+const mixed=ch=>new Set(ch.map(([a,b])=>{const x=find(a);return x&&fiber(x.d,b)?.mode}).filter(Boolean)).size>1;
+const where=([a,b])=>{const x=find(a);if(x)return{d:x.d,c:x.c,p:b};const e=data.ext.find(e=>e.id==a)||{id:a,name:'(borrado)',kind:''};return{d:{id:e.id,name:e.name},c:{name:'Externo'},p:'',ext:e}};
 /* VLAN = las de fábrica + las creadas (van en el .json) + las que ya usen los puertos */
 const hex=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#8b929c';
 const vl=v=>{const x=VLAN[v]||(Object.hasOwn(data.vlans,v)&&data.vlans[v]);return x?[x[0],hex(x[1])]:[v?'VLAN '+v:'Sin VLAN','#8b929c']};
@@ -297,7 +305,7 @@ let past=[],future=[],last=JSON.stringify(data);
 const buttons=()=>{$('#undo').disabled=!past.length;$('#redo').disabled=!future.length};
 const touch=()=>{const now=JSON.stringify(data);if(now==last)return;past.push(last);if(past.length>100)past.shift();last=now;future=[];dirty=true;buttons();keep()};
 function travel(from,to){if(!from.length)return;to.push(last);last=from.pop();data=JSON.parse(last);dirty=true;picking=false;sel=null;hits=[];
- if(!data.cabs.some(c=>c.id==cab))cab=data.cabs[0]?.id;if(dev&&!find(dev))dev=null;keep();render();buttons()}
+ if(!data.cabs.some(c=>c.id==cab))cab=data.cabs[0]?.id;if(dev&&!find(dev)&&!isExt(dev))dev=null;keep();render();buttons()}
 
 function box(c,d){return{x:X0+d.x*CW,y:Y0+(c.u-d.u-d.h+1)*RH+4,W:d.w*CW,H:d.h*RH-8}}
 function geo(c,d){const t=CAT[d.type],b=box(c,d),tag=full(d.type)?0:44,k=Math.min(b.W/t.w,(b.H-tag)/t.h);
@@ -308,7 +316,7 @@ function connector(g,x,y,f){const a={class:'jack',stroke:MODE[f.mode][1]};
  else{const w=f.conn=='SC'?38:24,h=f.conn=='SC'?36:32;el('rect',{...a,x:x-w/2,y:y-h/2,width:w,height:h,rx:2},g);el('circle',{cx:x,cy:y,r:5,fill:MODE[f.mode][1]},g)}}
 function faceplate(g,d,t){
  el('rect',{width:t.w,height:t.h,rx:6,class:'plate'},g);
- if(t.cas)for(let k=0;k<8;k++)el('rect',{x:40+k%4*432,y:k<4?48:192,width:420,height:136,rx:6,fill:'none',stroke:'var(--t)','stroke-opacity':.3,'stroke-width':2},g);
+ t.cas?.forEach(([y,h])=>{for(let k=0;k<4;k++)el('rect',{x:40+k*432,y:y,width:420,height:h,rx:6,fill:'none',stroke:'var(--t)','stroke-opacity':.3,'stroke-width':2},g)});
  el('text',{x:24,y:t.ports.length?34:t.h/2+12,class:'ptxt'},g).textContent=t.w>1000?d.name+(t.fib?'  ·  '+(d.fmode||'SM')+' '+(d.conn||t.conn||'LC'):t.sim?'  ·  '+t.tag+' (simulado)':''):(t.tag||(d.type=='fuente'?'24 V':d.fmode||'SM'));
  t.ports.forEach(q=>{el('rect',{x:q.x,y:q.y,width:q.w,height:q.h,rx:5,class:'hole'},g);
   const f=fiber(d,q.n);if(f)[.24,.76].forEach(k=>connector(g,q.x+q.w/2,q.y+q.h*k,f));
@@ -347,31 +355,57 @@ function draw(){
 /* pegatinas: libres sobre el armario; si caen sobre un equipo, se mueven con él.
    Sueltas guardan la altura desde abajo para no descolocarse al añadir filas */
 const STK=['#ffd43b','#ff922b','#fa5252','#f06595','#9775fa','#4dabf7','#38d9a9','#8ce99a','#ffffff','#343a40'];
+const ICONS={warn:'Emergencia',ask:'Interrogante',tool:'Llave inglesa',ok:'Check'},ICOL={warn:'#fa5252',ask:'#4dabf7',tool:'#ffd43b',ok:'#8ce99a'};
 const ink=c=>{const[r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));return r*.299+g*.587+b*.114>150?'#111':'#fff'};
 function stickPos(c,k){if(k.dev){const d=c.devs.find(d=>d.id==k.dev);if(!d)return null;const b=box(c,d);return{x:b.x+k.x,y:b.y+k.y}}return{x:k.x,y:Y0+c.u*RH-k.y}}
 function anchor(c,k,x,y){const d=c.devs.find(d=>{const b=box(c,d);return x>=b.x&&x<=b.x+b.W&&y>=b.y&&y<=b.y+b.H});
  if(d){const b=box(c,d);k.dev=d.id;k.x=Math.round(x-b.x);k.y=Math.round(y-b.y)}else{delete k.dev;k.x=Math.round(x);k.y=Math.round(Y0+c.u*RH-y)}}
-function stickers(c,svg){(c.stickers||[]).forEach(k=>{const p=stickPos(c,k);if(!p)return;
- const g=el('g',{class:'stk',transform:`translate(${p.x} ${p.y})`},svg),r=el('rect',{y:-28,height:56,rx:8,fill:k.color},g),t=el('text',{y:11,'text-anchor':'middle',fill:ink(k.color)},g);
- t.textContent=k.text;const w=Math.max(90,t.getComputedTextLength()+40);r.setAttribute('x',-w/2);r.setAttribute('width',w);
- if(!editing)return;g.onpointerdown=e=>{if(e.button>0)return;e.preventDefault();e.stopPropagation();
-  const pt=ev=>new DOMPoint(ev.clientX,ev.clientY).matrixTransform(svg.getScreenCTM().inverse()),a=pt(e),sx=e.clientX,sy=e.clientY;let to;
-  const mv=ev=>{if(!to&&Math.hypot(ev.clientX-sx,ev.clientY-sy)<6)return;const n=pt(ev),vb=svg.viewBox.baseVal;
-   to={x:Math.max(0,Math.min(vb.width,p.x+n.x-a.x)),y:Math.max(0,Math.min(vb.height,p.y+n.y-a.y))};g.setAttribute('transform',`translate(${to.x} ${to.y})`)};
-  const end=ev=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);
-   if(ev.type!='pointerup'){draw();return}if(to){anchor(c,k,to.x,to.y);touch();draw()}else stickDialog(c,k)};
-  addEventListener('pointermove',mv);addEventListener('pointerup',end);addEventListener('pointercancel',end)}})}
-function stickDialog(c,k){const d=document.createElement('dialog');d.className='stkd';
- d.innerHTML=`<form method="dialog"><label>Texto de la pegatina<input name="t" maxlength="40" required></label><div class="stkc">${STK.map(v=>`<label><input type="radio" name="c" value="${v}" aria-label="Color ${v}"><i style="background:${v}"></i></label>`).join('')}</div>
+/* símbolo centrado en 0,0 que cabe en un cuadrado de lado z */
+function glyph(g,ic,col,z){const T=`translate(${-z/2} ${-z/2}) scale(${z/24})`,a={fill:'none',stroke:col,'stroke-linecap':'round','stroke-linejoin':'round'};
+ if(ic=='tool')el('path',{...a,transform:T,'stroke-width':2.2,d:'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z'},g);
+ else if(ic=='ok')el('path',{...a,transform:T,'stroke-width':3,d:'M20 6 9 17l-5-5'},g);
+ else if(ic=='warn'){el('path',{...a,transform:T,'stroke-width':2.2,d:'M12 3 2 21h20zM12 10v5M12 18v.01'},g)}
+ else el('text',{y:z*.38,'text-anchor':'middle',fill:col,'font-size':z*1.1,'font-weight':700},g).textContent='?'}
+function stickers(c,svg){(c.stickers||[]).forEach(k=>{const p=stickPos(c,k);if(!p)return;const s=k.s||1,ic=ICONS[k.icon]?k.icon:'',col=k.color,tc=ink(col);
+ const g=el('g',{class:'stk',transform:`translate(${p.x} ${p.y}) scale(${s})`},svg);let hw,hh;
+ if(ic&&!k.text){hw=hh=40;
+  if(ic=='warn'){el('path',{class:'sh',d:'M0-34 36 28H-36z',fill:col,stroke:col,'stroke-width':12,'stroke-linejoin':'round'},g);el('path',{d:'M0-12v22M0 21v.01',stroke:tc,'stroke-width':7,'stroke-linecap':'round'},g)}
+  else{el('circle',{class:'sh',r:38,fill:col},g);glyph(g,ic,tc,44)}}
+ else{const r=el('rect',{y:-28,height:56,rx:8,fill:col},g),t=el('text',{y:11,fill:tc},g);t.textContent=k.text;
+  const w=Math.max(90,t.getComputedTextLength()+40+(ic?46:0));hw=w/2;hh=28;r.setAttribute('x',-hw);r.setAttribute('width',w);t.setAttribute('x',-hw+20+(ic?46:0));
+  if(ic){const gg=el('g',{transform:`translate(${-hw+34} 0)`},g);glyph(gg,ic,tc,32)}}
+ if(!editing)return;
+ const pt=ev=>new DOMPoint(ev.clientX,ev.clientY).matrixTransform(svg.getScreenCTM().inverse());
+ const hd=el('circle',{class:'rz',cx:hw,cy:hh,r:20/s},g);
+ const run=(e,onmove,onend)=>{const mv=ev=>onmove(ev),end=ev=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);onend(ev)};
+  addEventListener('pointermove',mv);addEventListener('pointerup',end);addEventListener('pointercancel',end)};
+ hd.onpointerdown=e=>{if(e.button>0)return;e.preventDefault();e.stopPropagation();let ns=s;const base=Math.hypot(hw,hh);
+  run(e,ev=>{const n=pt(ev);ns=Math.max(.3,Math.min(8,Math.hypot(n.x-p.x,n.y-p.y)/base));g.setAttribute('transform',`translate(${p.x} ${p.y}) scale(${ns})`)},
+   ev=>{if(ev.type=='pointerup'){k.s=Math.round(ns*100)/100;touch()}draw()})};
+ g.onpointerdown=e=>{if(e.button>0)return;e.preventDefault();e.stopPropagation();
+  const a=pt(e),sx=e.clientX,sy=e.clientY;let to;
+  run(e,ev=>{if(!to&&Math.hypot(ev.clientX-sx,ev.clientY-sy)<6)return;const n=pt(ev),vb=svg.viewBox.baseVal;
+    to={x:Math.max(0,Math.min(vb.width,p.x+n.x-a.x)),y:Math.max(0,Math.min(vb.height,p.y+n.y-a.y))};g.setAttribute('transform',`translate(${to.x} ${to.y}) scale(${s})`)},
+   ev=>{if(ev.type!='pointerup'){draw();return}if(to){anchor(c,k,to.x,to.y);touch();draw()}else stickDialog(c,k)})}})}
+function stickDialog(c,k){const d=document.createElement('dialog');d.className='stkd';let col=k?.color||STK[0];
+ d.innerHTML=`<form method="dialog"><label>Texto de la pegatina<input name="t" maxlength="40" autocomplete="off"></label>
+ <label>Dibujo<select name="i"><option value="">Solo texto</option>${Object.entries(ICONS).map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select></label>
+ <div class="stkc">${STK.map(v=>`<label><input type="radio" name="c" value="${v}" aria-label="Color ${v}"><i style="background:${v}"></i></label>`).join('')}<label title="Otro color"><input type="color" name="cc" value="${col}"></label></div>
+ <label>Tamaño <output name="o"></output><input type="range" name="z" min="30" max="500" step="5"></label>
  <menu>${k?'<button value="del" formnovalidate>Quitar</button>':''}<button value="no" formnovalidate>Cancelar</button><button value="ok">${k?'Guardar':'Pegar'}</button></menu></form>`;
- const f=d.firstElementChild;f.t.value=k?.text||'';f.c.value=k?.color||STK[0];
+ const f=d.firstElementChild,need=()=>{f.t.required=!f.i.value};
+ f.t.value=k?.text||'';f.i.value=k?.icon||'';f.c.value=col;f.z.value=Math.round((k?.s||1)*100);f.o.value=f.z.value+' %';need();
+ f.z.oninput=()=>f.o.value=f.z.value+' %';
+ f.c.forEach?.call(f.c,r=>r.onchange=()=>{col=r.value;f.cc.value=col});f.cc.oninput=()=>{col=f.cc.value;[...f.c].forEach(r=>r.checked=false)};
+ f.i.onchange=()=>{need();if(!k&&STK.includes(col)&&(col==STK[0]||Object.values(ICOL).includes(col))&&ICOL[f.i.value]){col=ICOL[f.i.value];f.cc.value=col;f.c.value=STK.includes(col)?col:''}};
  /* Enter en el texto debe guardar, no pulsar el primer botón */
  f.t.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();f.querySelector('[value=ok]').click()}};
- d.onclose=()=>{const v=d.returnValue,text=f.t.value.trim();d.remove();
+ d.onclose=()=>{const v=d.returnValue,text=f.t.value.trim(),icon=f.i.value;d.remove();
   if(v=='del')c.stickers=c.stickers.filter(x=>x!=k);
-  else if(v=='ok'&&text){if(k)Object.assign(k,{text,color:f.c.value});
+  else if(v=='ok'&&(text||icon)){const o={text,color:col,s:+f.z.value/100};if(icon)o.icon=icon;
+   if(k){delete k.icon;Object.assign(k,o)}
    else{const svg=$('#stage svg'),r=$('#stage').getBoundingClientRect(),n=new DOMPoint(r.left+r.width/2,r.top+Math.min(r.height,innerHeight-r.top)/3).matrixTransform(svg.getScreenCTM().inverse()),vb=svg.viewBox.baseVal;
-    const s={id:'s'+Date.now(),text,color:f.c.value};anchor(c,s,Math.max(80,Math.min(vb.width-80,n.x)),Math.max(40,Math.min(vb.height-40,n.y)));(c.stickers||=[]).push(s)}}
+    const st={id:'s'+Date.now(),...o};anchor(c,st,Math.max(80,Math.min(vb.width-80,n.x)),Math.max(40,Math.min(vb.height-40,n.y)));(c.stickers||=[]).push(st)}}
   else return;touch();draw()};
  document.body.appendChild(d);d.showModal()}
 
@@ -400,7 +434,7 @@ function cable(svg,center,[id,p]){svg.querySelector('.cables')?.remove();const c
   if(a&&b){const dy=b[1]-a[1];el('path',{class:'cable',stroke:col,d:Math.abs(dy)<150?`M${a} C${a[0]} ${a[1]+170} ${b[0]} ${b[1]+170} ${b}`:`M${a} C${a[0]} ${a[1]+dy*.6} ${b[0]} ${b[1]-dy*.6} ${b}`},g)}
   else if(a||b){const from=a||b,far=where(a?ch[i]:ch[i-1]),y=Math.max(60,from[1]-20+(out++%3)*55);
    el('path',{class:'cable',stroke:col,d:`M${from} C${from[0]+200} ${y} 1750 ${y} 1985 ${y}`},g);
-   const t=el('text',{x:1980,y:y+44,'text-anchor':'end',fill:col,'font-size':38,class:'go'},g);t.textContent='→ '+far.c.name+' · '+far.d.name+' '+far.p;
+   const t=el('text',{x:1980,y:y+44,'text-anchor':'end',fill:col,'font-size':38,class:'go'},g);t.textContent='→ '+(far.ext?far.d.name+(far.ext.kind?' ('+far.ext.kind+')':''):far.c.name+' · '+far.d.name+' '+far.p);
    t.onclick=()=>goto(far.d.id,far.p)}}}
 
 function tip(r,d,p){const i=d.ports[p],ch=route(d.id,p),f=fiber(d,p),t=$('#tip');
@@ -416,26 +450,42 @@ function unlink(id,p,to){data.links=data.links.filter(l=>{const a=l[0]==id&&l[1]
  return !!to&&key(a?[l[2],l[3]]:[l[0],l[1]])!=key(to)})}
 function connect(a,b){if(linksOf(...a).some(n=>key(n)==key(b)))return;
  for(const e of[a,b])if(passive(e[0])&&linksOf(...e).length>1)return note(find(e[0]).d.name+' '+e[1]+' ya tiene dos conexiones (delante y detrás). Quita una antes.');
- for(const e of[a,b])if(!passive(e[0]))unlink(...e);
- data.links.push([...a,...b]);const A=find(a[0]).d,B=find(b[0]).d;
- A.ports[a[1]]||={vlan:'',desc:''};B.ports[b[1]]||={vlan:A.ports[a[1]].vlan,desc:A.ports[a[1]].desc};touch()}
-function goto(id,p){cab=find(id).c.id;sel=p?[id,p]:null;dev=id;render();$('#stage .sel')?.scrollIntoView({block:'center',inline:'center'})}
+ for(const e of[a,b])if(!passive(e[0])&&!isExt(e[0]))unlink(...e);
+ data.links.push([...a,...b]);const A=find(a[0])?.d,B=find(b[0])?.d;
+ if(A)A.ports[a[1]]||={vlan:'',desc:''};if(B)B.ports[b[1]]||={vlan:A?A.ports[a[1]].vlan:'',desc:A?A.ports[a[1]].desc:''};touch()}
+function goto(id,p){if(isExt(id)){sel=null;dev=id;picking=false;render();return}cab=find(id).c.id;sel=p?[id,p]:null;dev=id;render();$('#stage .sel')?.scrollIntoView({block:'center',inline:'center'})}
 
+const xform=()=>`<h3 class="addh">Conectar a algo externo</h3><p class="m">Para lo que no está en ningún armario: otro equipo, una interfaz redundante…</p>
+ <label for="xn">Nombre</label><input id="xn" list="xl" autocomplete="off" placeholder="CIP-WLC-01HA"><datalist id="xl">${data.ext.map(e=>`<option value="${esc(e.name)}">`).join('')}</datalist>
+ <label for="xk">Tipo de dispositivo</label><input id="xk" autocomplete="off" placeholder="Interfaz redundante, servidor…"><label for="xi">IP</label><input id="xi" autocomplete="off">
+ <div class="row"><button id="xadd">Añadir conexión</button></div>`;
 function side(){const s=$('#side');
  if(!data.cabs.length){s.innerHTML='';return}
  if(sel){const [id,p]=sel,{d}=find(id),i=d.ports[p]||{},lk=linkOf(id,p),f=fiber(d,p);
   const chain=route(id,p),peers=linksOf(id,p);
   s.innerHTML=`<h2>${esc(p)}</h2><div class="m">${esc(d.name)}</div>`+(editing?
    `<label for="desc">Descripción</label><input id="desc" value="${esc(i.desc)}"><label for="vlan">VLAN</label><select id="vlan"><option value="">Sin VLAN</option>${vlans().map(v=>`<option value="${esc(v)}" ${String(i.vlan)==v?'selected':''}>${esc((isNaN(v)?'':v+' · ')+(vl(v)[0]=='VLAN '+v?'sin nombre':vl(v)[0]))}</option>`).join('')}<option value="+">+ Nueva VLAN…</option></select>`+(f?`<label for="fm">Fibra</label><select id="fm"><option value="">Como la bandeja</option>${Object.entries(MODE).map(([k,v])=>`<option value="${k}" ${i.fmode==k?'selected':''}>${v[0]}</option>`).join('')}</select><label for="fc">Conector</label><select id="fc"><option value="">Como la bandeja</option>${Object.entries(CONN).map(([k,v])=>`<option value="${k}" ${i.conn==k?'selected':''}>${v}</option>`).join('')}</select>`:'')+`
-    <div class="row"><button id="con" class="${picking?'on':''}">${picking?'Toca el puerto destino…':'Conectar con…'}</button>${picking?'<p class="m">Puede estar en otro armario: elígelo en la lista y toca el puerto. Vuelve a pulsar el botón para cancelar.</p>':''}<button id="free">Vaciar puerto</button></div>${peers.map((n,k)=>{const w=where(n);return`<button class="li" data-dis="${k}">✕ Desconectar de ${esc(w.d.name)} ${esc(w.p)}</button>`}).join('')}`:
+    <div class="row"><button id="con" class="${picking?'on':''}">${picking?'Toca el puerto destino…':'Conectar con…'}</button>${picking?'<p class="m">Puede estar en otro armario: elígelo en la lista y toca el puerto. Vuelve a pulsar el botón para cancelar.</p>':''}<button id="free">Vaciar puerto</button></div>${peers.map((n,k)=>{const w=where(n);return`<button class="li" data-dis="${k}">✕ Desconectar de ${esc(w.d.name)} ${esc(w.p)}</button>`}).join('')}${xform()}`:
    `<dl><dt>Descripción</dt><dd>${esc(i.desc||'—')}</dd><dt>VLAN</dt><dd>${esc(vl(i.vlan)[0])}</dd><dt>Estado</dt><dd>${d.ports[p]||lk?'En uso':'Libre'}</dd>${f?`<dt>Fibra</dt><dd>${esc(fiberText(f))}</dd>`:''}</dl>`)+
    (mixed(chain)?'<p class="warn">⚠ El recorrido mezcla monomodo y multimodo</p>':'')+
-   (chain.length>1?`<label>Recorrido (toca para ir)</label>`+chain.map(([a,b],k)=>`<button class="li${a==id&&b==p?' here':''}" data-go="${a}|${b}">${k?'↳ ':''}${esc(find(a).d.name)} · ${esc(b)}<br><span class="m">${esc(find(a).c.name)}</span></button>`).join(''):'');
+   (chain.length>1?`<label>Recorrido (toca para ir)</label>`+chain.map(([a,b],k)=>{const w=where([a,b]);return`<button class="li${a==id&&b==p?' here':''}" data-go="${a}|${b}">${k?'↳ ':''}${esc(w.d.name)}${b?' · '+esc(b):''}<br><span class="m">${esc(w.c.name)}</span></button>`}).join(''):'');
   if(editing){const up=(k,v)=>{(d.ports[p]||={vlan:'',desc:''})[k]=v;touch();draw()};
    $('#desc').onchange=e=>up('desc',e.target.value);$('#vlan').onchange=async e=>{let v=e.target.value;if(v=='+'){v=await newVlan();if(v===undefined)return side();up('vlan',v);return render()}up('vlan',isNaN(v)||!v?v:+v)};
-   $('#con').onclick=()=>{picking=!picking;side()};s.querySelectorAll('[data-dis]').forEach(b=>b.onclick=()=>{unlink(id,p,peers[b.dataset.dis]);touch();render()});
+   $('#con').onclick=()=>{picking=!picking;side()};
+   $('#xadd').onclick=()=>{const n=$('#xn').value.trim();if(!n)return note('Escribe el nombre de lo que quieres conectar');
+    let e=data.ext.find(e=>e.name.toLowerCase()==n.toLowerCase());const fresh=!e;
+    if(fresh){e={id:newId(),name:n,ip:'',kind:'',notes:''};data.ext.push(e)}
+    const k=$('#xk').value.trim(),ip=$('#xi').value.trim();if(k&&!e.kind)e.kind=k;if(ip&&!e.ip)e.ip=ip;
+    const L=data.links.length;connect(sel,[e.id,'']);if(fresh&&data.links.length==L)data.ext=data.ext.filter(x=>x!=e);touch();render()};s.querySelectorAll('[data-dis]').forEach(b=>b.onclick=()=>{unlink(id,p,peers[b.dataset.dis]);touch();render()});
    if(f){$('#fm').onchange=e=>{up('fmode',e.target.value)};$('#fc').onchange=e=>{up('conn',e.target.value)}}
    $('#free').onclick=()=>{unlink(id,p);delete d.ports[p];touch();render()}}
+ }else if(dev&&isExt(dev)){const e=data.ext.find(e=>e.id==dev),peers=data.links.flatMap(l=>l[0]==dev?[[l[2],l[3]]]:l[2]==dev?[[l[0],l[1]]]:[]);
+  s.innerHTML=`<h2>${esc(e.name)}</h2><div class="m">${esc(e.kind||'Externo')} · no está en ningún armario</div>`+(editing?
+   `<label for="en">Nombre</label><input id="en" value="${esc(e.name)}"><label for="ek">Tipo de dispositivo</label><input id="ek" value="${esc(e.kind)}"><label for="ei">IP</label><input id="ei" value="${esc(e.ip)}"><label for="et">Notas</label><textarea id="et">${esc(e.notes)}</textarea><div class="row"><button id="edel">Borrar</button></div>`:
+   `<dl><dt>Tipo</dt><dd>${esc(e.kind||'—')}</dd><dt>IP</dt><dd>${esc(e.ip||'—')}</dd><dt>Notas</dt><dd>${esc(e.notes||'—')}</dd></dl>`)+
+   `<label>Conectado a (${peers.length})</label>`+peers.map(n=>{const w=where(n);return`<button class="li" data-go="${esc(n[0])}|${esc(n[1])}">${esc(w.d.name)} · ${esc(w.p)}<br><span class="m">${esc(w.c.name)}</span></button>`}).join('');
+  if(editing){[['en','name'],['ek','kind'],['ei','ip'],['et','notes']].forEach(([i,k])=>$('#'+i).onchange=ev=>{const v=ev.target.value.trim();if(k=='name'&&!v){ev.target.value=e.name;return}e[k]=k=='notes'?ev.target.value:v;touch();draw()});
+   $('#edel').onclick=async()=>{if(!await ask('¿Seguro que quieres borrar «'+e.name+'»? Se quitan sus '+peers.length+' conexiones.'))return;data.ext=data.ext.filter(x=>x!=e);data.links=data.links.filter(l=>l[0]!=e.id&&l[2]!=e.id);dev=null;touch();render()}}
  }else if(dev&&find(dev)){const {d,c}=find(dev),t=CAT[d.type],n=used(d);
   s.innerHTML=`<h2>${esc(d.name)}</h2><div class="m">${t.m} · ${esc(c.name)}</div>`+(editing?
    `<label for="nm">Nombre</label><input id="nm" value="${esc(d.name)}"><label for="ip">IP de gestión</label><input id="ip" value="${esc(d.ip)}"><label for="nt">Notas</label><textarea id="nt">${esc(d.notes)}</textarea>`+(t.fib?`<label for="dfm">Tipo de fibra</label><select id="dfm">${Object.entries(MODE).map(([k,v])=>`<option value="${k}" ${(d.fmode||'SM')==k?'selected':''}>${v[0]}</option>`).join('')}</select><label for="dfc">Conector</label><select id="dfc">${Object.entries(CONN).map(([k,v])=>`<option value="${k}" ${(d.conn||t.conn||'LC')==k?'selected':''}>${v}</option>`).join('')}</select>`:'')+`
@@ -458,11 +508,12 @@ function side(){const s=$('#side');
     touch();render();note(ok+' puertos reconocidos')}}
  }else{const c=data.cabs.find(c=>c.id==cab);
   s.innerHTML=editing?`<h2>${esc(c.name)}</h2><p class="m">Arrastra un equipo para moverlo. Si lo sueltas sobre otro igual, se intercambian.</p><h3 class="addh">Añadir equipo</h3>${picker()}
-    <div class="row"><span class="m">${c.u} filas</span><button id="rm">−</button><button id="rp">+</button></div>`:'';
+    <div class="row"><span class="m">${c.u} filas (se añaden abajo)</span><button id="rm">−</button><button id="rp">+</button></div><div class="row"><button id="delcab">Borrar este armario</button></div>`:'';
   if(editing){s.querySelectorAll('.cat').forEach(x=>x.ontoggle=()=>{if(x.open)openGroup=x.dataset.g;else if(openGroup==x.dataset.g)openGroup=''});
   s.querySelectorAll('.pick[data-t]').forEach(x=>x.onclick=()=>{const type=x.dataset.t;const h=defH(type),d={id:'d'+Date.now(),type,name:'NUEVO',ip:'',notes:'',ports:{},h,w:widthFor(type,h),u:0,x:0};
      c.devs.push(d);place(c,d);dev=d.id;touch();render()});
-   $('#rp').onclick=()=>{c.u++;touch();render()};$('#rm').onclick=()=>{if(c.u>1&&c.devs.every(d=>d.u+d.h-1<c.u)){c.u--;touch();render()}else note('Primero libera la fila de arriba')};}}
+   $('#rp').onclick=()=>{addRow(c);touch();render()};$('#rm').onclick=()=>{if(c.u>1&&c.devs.every(d=>d.u>1)){c.devs.forEach(d=>d.u--);(c.stickers||[]).forEach(k=>{if(!k.dev)k.y-=RH});c.u--;touch();render()}else note('Primero libera la fila de abajo')};
+   $('#delcab').onclick=()=>delCab(c);}}
  if(sel||dev){const b=document.createElement('button');b.className='li';b.textContent='← Volver al armario';b.onclick=()=>{sel=dev=null;picking=false;render()};s.appendChild(b)}
  s.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>goto(...b.dataset.go.split('|')));
  if(!sel&&!dev){
@@ -493,18 +544,23 @@ drop($('#root'),'');
 async function newCab(folder){const name=await ask('Nombre del armario nuevo',{input:true});if(!name)return;const id='c'+Date.now();
  data.cabs.push({id,name,u:12,devs:[],folder:folder||'',color:0});closed.delete(folder);cab=id;sel=dev=null;hits=[];$('#q').value='';touch();
  if(editing)render();else $('#edit').click()}
+async function delCab(o){const n=o.devs.length;
+ if(!await ask('¿Seguro que quieres borrar el armario «'+o.name+'»? Se pierden sus '+n+' equipos, las pegatinas y las conexiones que salen de él.'))return;
+ const ids=new Set(o.devs.map(d=>d.id));data.links=data.links.filter(l=>!ids.has(l[0])&&!ids.has(l[2]));data.cabs=data.cabs.filter(c=>c!=o);
+ if(cab==o.id){cab=data.cabs[0]?.id;sel=dev=null;picking=false}hits=[];touch();render()}
 const closeMenu=()=>$('#menu').hidden=true;
 function menu(e,o,isFolder,onlyColor){e.stopPropagation();const m=$('#menu'),at=e.currentTarget.getBoundingClientRect();
  m.innerHTML=`<div class="colors" role="group" aria-label="Color">${COL.map(([n,h],i)=>`<button data-c="${i}" title="${n}" aria-label="${n}" aria-pressed="${(o.color||0)==i}"><span class="pt" style="background:${h}"></span></button>`).join('')}</div>`+
   (onlyColor?'':`<button class="li" data-a="ren">Cambiar nombre</button>`+(isFolder?
    `<button class="li" data-a="new">Nuevo armario aquí</button><button class="li" data-a="del">Borrar carpeta</button>`:
-   `<label for="mv">Carpeta</label><select id="mv"><option value="">Sin carpeta</option>${data.folders.map(f=>`<option value="${esc(f.id)}" ${f.id==o.folder?'selected':''}>${esc(f.name)}</option>`).join('')}</select>`));
+   `<button class="li" data-a="del">Borrar armario</button><label for="mv">Carpeta</label><select id="mv"><option value="">Sin carpeta</option>${data.folders.map(f=>`<option value="${esc(f.id)}" ${f.id==o.folder?'selected':''}>${esc(f.name)}</option>`).join('')}</select>`));
  m.hidden=false;m.style.left=Math.max(4,Math.min(at.left,innerWidth-m.offsetWidth-8))+'px';m.style.top=Math.max(4,Math.min(at.bottom+2,innerHeight-m.offsetHeight-8))+'px';
  m.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{o.color=+b.dataset.c;closeMenu();touch();tabs()});
  m.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{closeMenu();const a=b.dataset.a;
   if(a=='new')return newCab(o.id);
   if(a=='ren'){const n=await ask('Nombre',{input:true,value:o.name});if(!n)return;o.name=n}
-  if(a=='del'){if(!await ask('¿Borrar la carpeta '+o.name+'? Sus armarios no se borran.'))return;
+  if(a=='del'&&!isFolder)return delCab(o);
+  if(a=='del'){if(!await ask('¿Seguro que quieres borrar la carpeta «'+o.name+'»? Sus armarios no se borran: pasan a la lista sin carpeta.'))return;
    data.folders=data.folders.filter(f=>f!=o);data.cabs.forEach(c=>{if(c.folder==o.id)c.folder=''})}
   touch();render()});
  if($('#mv'))$('#mv').onchange=ev=>{closeMenu();moveCab(o.id,ev.target.value)};
@@ -524,7 +580,7 @@ $('#logo').onclick=()=>$('#logof').click();
 $('#logof').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>300000)return note('El logotipo debe pesar menos de 300 KB');
  const rd=new FileReader();rd.onload=()=>{if(!isImg(rd.result))return note('Usa una imagen PNG, JPG, WEBP o SVG');data.logo=rd.result;touch();logo()};rd.readAsDataURL(f)};
 $('#q').oninput=e=>{const q=e.target.value.trim().toLowerCase();hits=[];if(!q){render();return}
- const res=[];all().forEach(({d,c})=>{if((d.name+' '+d.ip+' '+CAT[d.type].m).toLowerCase().includes(q))res.push([d.id,'',d.name,c.name]);
+ const res=[];data.ext.forEach(x=>{if((x.name+' '+x.ip+' '+x.kind+' '+x.notes).toLowerCase().includes(q))res.push([x.id,'',x.name,'Externo'+(x.kind?' · '+x.kind:'')])});all().forEach(({d,c})=>{if((d.name+' '+d.ip+' '+CAT[d.type].m).toLowerCase().includes(q))res.push([d.id,'',d.name,c.name]);
   CAT[d.type].ports.forEach(p=>{const i=d.ports[p.n];if(i&&(p.n+' '+i.desc+' '+vl(i.vlan)[0]+' '+i.vlan).toLowerCase().includes(q)){hits.push([d.id,p.n]);res.push([d.id,p.n,d.name+' · '+p.n,i.desc])}})});
  sel=dev=null;draw();$('#side').innerHTML=`<h2>${res.length} resultados</h2>`+res.map(r=>`<button class="li" data-go="${r[0]}|${r[1]}">${esc(r[2])}<br><span class="m">${esc(r[3])}</span></button>`).join('');
  $('#side').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{hits=[];goto(...b.dataset.go.split('|'))})};
